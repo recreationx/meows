@@ -1,0 +1,1226 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="only light">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Meows</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#fff1e3; --paws:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56'%3E%3Cg fill='%23ffdcc4'%3E%3Cellipse cx='14' cy='17' rx='4.6' ry='3.8'/%3E%3Ccircle cx='8.6' cy='11' r='2'/%3E%3Ccircle cx='12.2' cy='8.4' r='2'/%3E%3Ccircle cx='16' cy='8.4' r='2'/%3E%3Ccircle cx='19.4' cy='11' r='2'/%3E%3C/g%3E%3Cg fill='%23ffdcc4' transform='rotate(25 42 42)'%3E%3Cellipse cx='42' cy='45' rx='4.6' ry='3.8'/%3E%3Ccircle cx='36.6' cy='39' r='2'/%3E%3Ccircle cx='40.2' cy='36.4' r='2'/%3E%3Ccircle cx='44' cy='36.4' r='2'/%3E%3Ccircle cx='47.4' cy='39' r='2'/%3E%3C/g%3E%3C/svg%3E"); --panel:#ffffff; --btn:#ffffff; --ink:#3b2f4a;
+  --text:#3b2f4a; --muted:#8a7a99;
+  --pink:#ff9cc0; --yellow:#ffd84d; --green:#7ddc9f; --blue:#8fd3ff; --purple:#bba6f7; --red:#ff9a94;
+  --hl:#7a5cff; --gridbg:#ffffff; --empty:#f6efe9;
+  --err:#ff4d6d; --ok:#22a861;
+  --col:520px; --reserve:300px;
+  --display:Fredoka,Nunito,ui-rounded,system-ui,"PingFang SC","Microsoft YaHei",sans-serif;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;color:var(--text);font:700 15px/1.45 Nunito,ui-rounded,system-ui,sans-serif;
+  background:var(--bg) var(--paws) 0 0/56px 56px}
+main{max-width:var(--col);margin:0 auto;padding:calc(12px + env(safe-area-inset-top)) 14px calc(var(--dock-h,150px) + 24px)}
+
+/* ---------- logo + mode switch ---------- */
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:8px;height:50px}
+h1{margin:0;display:flex;align-items:center;gap:3px;font:700 26px/1 var(--display);letter-spacing:.01em;white-space:nowrap}
+h1 svg{width:38px;height:38px;transform:rotate(-10deg);margin-right:2px;animation:bob 2.4s ease-in-out infinite}
+@keyframes bob{50%{transform:rotate(-4deg) translateY(-3px)}}
+h1 span{-webkit-text-stroke:2px var(--ink);paint-order:stroke fill;text-shadow:0 3px 0 var(--ink);display:inline-block}
+h1 span:nth-child(2){color:var(--pink);transform:rotate(-4deg)}
+h1 span:nth-child(3){color:var(--yellow);transform:rotate(3deg)}
+h1 span:nth-child(4){color:var(--green);transform:rotate(-2deg)}
+h1 span:nth-child(5){color:var(--blue);transform:rotate(4deg)}
+h1 span:nth-child(6){color:var(--purple);transform:rotate(-3deg)}
+h1 span:nth-child(7){color:#ffb062;transform:rotate(2deg)}
+.lang{flex:none;white-space:nowrap;min-height:40px;padding:0 9px;border-radius:14px;font-size:15px;box-shadow:0 4px 0 var(--ink)}
+.modes{display:flex;background:var(--btn);border:3px solid var(--ink);border-radius:16px;padding:3px;gap:3px;box-shadow:0 4px 0 var(--ink)}
+.modes button{min-height:34px;border:0;box-shadow:none;padding:2px 12px;border-radius:11px;background:transparent;color:var(--muted)}
+.modes button:active{transform:none}
+.modes button[aria-pressed=true]{background:var(--yellow);color:#3b2f4a}
+
+/* ---------- stat pills ---------- */
+.meta{display:flex;justify-content:space-between;align-items:center;width:100%;height:36px;margin:8px 0 12px}
+.pill{display:inline-flex;align-items:center;gap:6px;background:var(--btn);border:3px solid var(--ink);border-radius:999px;padding:2px 12px;font:600 15px var(--display);font-variant-numeric:tabular-nums;box-shadow:0 3px 0 var(--ink)}
+.pill:empty{display:none}
+
+/* ---------- board ---------- */
+.board-wrap{display:flex;flex-direction:column;align-items:center;gap:10px}
+#board{
+  display:grid;aspect-ratio:1;
+  width:min(100%,max(220px,calc(100svh - var(--reserve))));
+  gap:var(--gap,3px);padding:6px;background:var(--gridbg);
+  border:3px solid var(--ink);
+  border-radius:calc(9px + var(--tile-r,8px));   /* border + padding + tile radius: corner tiles fit exactly */
+  box-shadow:0 6px 0 var(--ink);
+  touch-action:none;user-select:none;-webkit-user-select:none;
+  transition:width .2s ease, box-shadow .3s;
+}
+#board.won{box-shadow:0 6px 0 var(--ink),0 0 0 6px var(--green)}
+.cell{position:relative;min-width:0;min-height:0;overflow:hidden;background:var(--empty);border-radius:var(--tile-r,8px);box-shadow:inset 0 0 0 1px rgba(59,47,74,.16),inset 0 -3px 0 rgba(59,47,74,.14),0 1px 2px rgba(59,47,74,.12)}
+.cell.unset{background-image:repeating-linear-gradient(45deg,transparent 0 6px,rgba(127,127,127,.12) 6px 12px)}
+.cell svg,.cell .dot{position:absolute;inset:0;margin:auto;width:80%;height:80%;z-index:1}
+.cell svg.ghost{opacity:.4}
+.cell svg.x{width:46%;height:46%;overflow:visible}
+.cell svg.cat{width:94%;height:94%}
+.x .halo{stroke:rgba(255,255,255,.7);stroke-width:6.6}
+.x .ink{stroke:#3b2f4a;stroke-opacity:.75;stroke-width:3.6}
+/* symbols appear and disappear smoothly when you tap or drag */
+.cell > svg.in:not(.x){animation:pop .32s cubic-bezier(.3,1.6,.5,1) both}
+.cell > .dot.in{animation:dotIn .22s cubic-bezier(.3,1.6,.5,1) both}
+.cell > svg.x.in{animation:xIn .22s cubic-bezier(.3,1.5,.5,1) both}
+.cell > svg.x.in path{stroke-dasharray:1;stroke-dashoffset:1;animation:draw .13s ease-out forwards}
+.cell > svg.x.in path.b{animation-delay:.07s}
+.cell > .out{animation:symOut .14s ease-in forwards!important;pointer-events:none}
+@keyframes xIn{from{transform:scale(.55) rotate(-20deg)}}
+@keyframes draw{to{stroke-dashoffset:0}}
+@keyframes dotIn{from{transform:scale(0);opacity:0}}
+@keyframes symOut{to{transform:scale(.4);opacity:0}}
+/* cats blink now and then, each on its own rhythm */
+.eyes{transform-box:fill-box;transform-origin:center;animation:blink 4.2s infinite}
+.cell:nth-child(3n) .eyes{animation-delay:1.4s;animation-duration:5s}
+.cell:nth-child(3n+1) .eyes{animation-delay:2.7s;animation-duration:3.7s}
+@keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+.cell .dot{width:16%;height:16%;border-radius:50%;background:rgba(59,47,74,.38)}
+@keyframes pop{from{transform:scale(.2) rotate(-25deg);opacity:0}}
+.cell.bad{background-image:repeating-linear-gradient(45deg,transparent 0 5px,rgba(255,77,109,.42) 5px 10px)}
+/* your hand-drawn cat (traced from cat.png): ink lines thickened, cream face behind them */
+.cat .face{fill:#FFF6E8}
+.cat .ink{fill:#3b2f4a;stroke:#3b2f4a;stroke-width:30;stroke-linejoin:round}
+.cat .blush{fill:#FF9EB5;opacity:.8}   /* cheeks added on top of the drawing */
+.cell.bad svg .ink{fill:#e0294f;stroke:#e0294f}
+.cell.bad svg .face{fill:#ffd6de}
+.cell.bad svg .eyes{animation:none;transform:scaleY(.35)}
+.cell.hint-area{box-shadow:inset 0 0 0 200px rgba(255,255,255,.45)}
+.cell.hint-cell::before{content:"";position:absolute;inset:2px;border:3px solid var(--hl);border-radius:8px;animation:pulse 1.1s ease-in-out infinite;z-index:2}
+.cell.hint-reason::after{content:"";position:absolute;inset:3px;border:2px dashed var(--hl);border-radius:7px;z-index:2}
+@keyframes pulse{50%{opacity:.35;transform:scale(.92)}}
+#status{min-height:1.5em;font:600 15px var(--display);text-align:center;padding:0 8px}
+#status.err{color:var(--err)} #status.ok{color:var(--ok)}
+
+/* ---------- chunky game buttons ---------- */
+select,button{font:inherit;color:inherit}
+button,select,label,.cell{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button,.tbtn{min-height:46px;padding:6px 16px;border-radius:16px;border:3px solid var(--ink);background:var(--btn);
+  font:600 16px var(--display);color:var(--text);cursor:pointer;box-shadow:0 4px 0 var(--ink);
+  transition:transform .06s,box-shadow .06s,filter .15s;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+button:hover,.tbtn:hover{filter:brightness(1.04)}
+button:active,.tbtn:active{transform:translateY(4px);box-shadow:0 0 0 var(--ink)}
+button:disabled{opacity:.45;pointer-events:none;box-shadow:0 2px 0 var(--ink)}
+.b-pink{background:var(--pink);color:#3b2f4a}
+.b-yellow{background:var(--yellow);color:#3b2f4a}
+.b-green{background:var(--green);color:#3b2f4a}
+.b-blue{background:var(--blue);color:#3b2f4a}
+.b-purple{background:var(--purple);color:#3b2f4a}
+.b-red{background:var(--red);color:#3b2f4a}
+.icon{width:52px;padding:0;font-size:22px;flex:none}
+.wide{width:100%}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.spacer{flex:1}
+
+/* ---------- menu card ---------- */
+.panel{background:var(--panel);border:3px solid var(--ink);border-radius:24px;padding:14px;display:flex;flex-direction:column;gap:14px;box-shadow:0 6px 0 var(--ink)}
+.stepper{display:flex;align-items:center;background:var(--btn);border:3px solid var(--ink);border-radius:16px;box-shadow:0 4px 0 var(--ink);height:46px;flex:none}
+.stepper button{min-height:0;height:100%;width:38px;padding:0;border:0;box-shadow:none;background:transparent;font-size:22px;border-radius:13px}
+.stepper button:active{transform:scale(.85)}
+.stepper button:disabled{opacity:.3;box-shadow:none}
+#sizeLabel{min-width:50px;text-align:center;font:700 17px var(--display);font-variant-numeric:tabular-nums}
+.toggles{display:flex;gap:8px}
+.toggles > *{white-space:nowrap}
+.toggles .tbtn{flex:none}
+#reveal{flex:1}
+.tbtn{position:relative;font-size:16px;justify-content:space-between;gap:10px;padding:6px 8px 6px 14px;cursor:pointer}
+.tbtn input{position:absolute;opacity:0;pointer-events:none}
+.knob{width:44px;height:26px;border-radius:999px;border:3px solid var(--ink);background:#e4dcea;position:relative;flex:none;transition:background .2s}
+.knob::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;border:2px solid var(--ink);box-sizing:border-box;transition:left .2s cubic-bezier(.3,1.6,.5,1)}
+.tbtn:has(input:checked) .knob{background:var(--green)}
+.tbtn:has(input:checked) .knob::after{left:20px}
+.tbtn:has(input:focus-visible){outline:3px solid var(--hl);outline-offset:2px}
+body[data-mode=play] .edit-only, body[data-mode=edit] .play-only{display:none !important}
+
+/* ---------- control bar ---------- */
+.dock{
+  position:fixed;left:0;right:0;bottom:0;z-index:10;
+  background:var(--panel);border-top:3px solid var(--ink);border-radius:26px 26px 0 0;
+  padding:12px max(14px,calc((100vw - var(--col))/2 + 14px)) calc(14px + env(safe-area-inset-bottom));
+}
+.dock-actions{display:flex;gap:10px;align-items:center}
+#hintBtn{flex:1;min-height:54px;font-size:20px}
+#hintBtn .badge{background:#fff;color:#3b2f4a;border:2px solid var(--ink);border-radius:999px;font-size:13px;padding:0 7px;margin-left:2px}
+#hintBtn .badge:empty{display:none}
+.palette{display:grid;grid-template-columns:repeat(var(--cols,8),1fr);gap:7px;margin-bottom:12px}
+.swatch{height:38px;min-height:0;border-radius:12px;padding:0;position:relative;box-shadow:0 3px 0 var(--ink);font-size:12px;font-weight:900;color:#3b2f4a}
+.swatch[aria-pressed=true]{transform:translateY(-3px) scale(1.05);box-shadow:0 6px 0 var(--ink)}
+.swatch[aria-pressed=true]::before{content:"✓";display:grid;place-items:center;width:22px;height:22px;margin:auto;border-radius:50%;background:#fff;border:2px solid var(--ink)}
+.swatch.missing::after{content:"";position:absolute;top:-6px;right:-6px;width:12px;height:12px;border-radius:50%;background:var(--err);border:2px solid var(--ink)}
+.seg-group{display:flex;gap:3px;background:var(--btn);border:3px solid var(--ink);border-radius:16px;padding:3px;box-shadow:0 4px 0 var(--ink)}
+.seg-group button{min-height:36px;padding:2px 10px;border:0;box-shadow:none;border-radius:11px;background:transparent;font-size:15px}
+.seg-group button:active{transform:none}
+.seg-group button[aria-pressed=true]{background:var(--yellow);color:#3b2f4a}
+
+/* ---------- hint card ---------- */
+.hintcard{background:color-mix(in srgb,var(--hl) 12%,var(--panel));border:3px solid var(--ink);border-radius:20px;padding:10px 14px 14px;margin-bottom:12px;max-height:42svh;overflow:auto;box-shadow:0 4px 0 var(--ink);animation:slideup .25s ease-out}
+@keyframes slideup{from{transform:translateY(20px);opacity:0}}
+.hintcard[hidden]{display:none}
+@media (max-height:740px){ .hintcard{max-height:30svh} #hcBody{font-size:13px} }
+.hc-head{display:flex;align-items:flex-start;gap:8px}
+.hc-head b{flex:1;font:600 17px/1.25 var(--display);padding-top:6px}
+.hc-head b::before{content:"🐱 "}
+#hcClose{min-height:34px;width:34px;padding:0;border-radius:10px;font-size:14px;box-shadow:0 2px 0 var(--ink)}
+#hcBody{margin:6px 0 8px;font-size:14px;line-height:1.5;font-weight:700}
+#hcBody b{font-weight:900}
+#hcLegend{margin:0 0 10px;font-size:12px;color:var(--muted);font-weight:800}
+#hcLegend i{display:inline-block;width:13px;height:13px;vertical-align:-2px;border-radius:4px;margin-right:4px}
+
+/* ---------- win popup ---------- */
+.win{position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:20px;background:rgba(59,47,74,.45);animation:fade .2s}
+.win[hidden]{display:none}
+@keyframes fade{from{opacity:0}}
+.win-card{width:min(100%,340px);background:var(--panel);border:3px solid var(--ink);border-radius:28px;box-shadow:0 8px 0 var(--ink);padding:22px 20px 20px;text-align:center;animation:boing .5s cubic-bezier(.3,1.6,.5,1)}
+@keyframes boing{from{transform:scale(.6) translateY(40px);opacity:0}}
+.win-card svg{width:96px;height:96px;animation:bob 1.6s ease-in-out infinite}
+.paws{font-size:16px;letter-spacing:4px;margin-top:-4px;opacity:.8}
+.win-card h2{margin:6px 0 2px;font:700 32px var(--display);-webkit-text-stroke:2px var(--ink);paint-order:stroke fill;color:var(--yellow);text-shadow:0 3px 0 var(--ink)}
+.stars{font-size:40px;letter-spacing:6px;margin:4px 0 6px}
+.stars span{display:inline-block;color:#ddd3e6;-webkit-text-stroke:2px var(--ink);paint-order:stroke fill}
+.stars span.on{color:var(--yellow);animation:star .45s cubic-bezier(.3,1.8,.5,1) both}
+@keyframes star{from{transform:scale(0) rotate(-90deg)}}
+.win-line{font:600 17px var(--display);margin:2px 0}
+.win-best{display:inline-block;margin-top:6px;background:var(--pink);color:#3b2f4a;border:3px solid var(--ink);border-radius:999px;padding:2px 12px;font:600 14px var(--display)}
+.win-best[hidden]{display:none}
+.win-card .row{margin-top:16px;flex-wrap:nowrap}
+.win-card .row button{flex:1}
+
+/* confetti */
+.confetti.emoji{background:none!important;border:0;width:auto;height:auto;font-size:22px}
+.confetti{position:fixed;top:-12px;width:10px;height:14px;border-radius:3px;z-index:50;pointer-events:none;animation:fall linear forwards;border:2px solid var(--ink)}
+@keyframes fall{to{transform:translateY(105vh) rotate(720deg)}}
+</style>
+</head>
+<body data-mode="play">
+<main>
+  <div class="topbar">
+    <h1><svg class="cat" viewBox="78 205 986 738" aria-hidden="true"><path class="face" d="M575 380C790 380 960 480 960 620S790 862 575 862 190 760 190 620 360 380 575 380ZM300 452 352 268 478 414ZM742 372 838 270 860 428Z"/><ellipse class="blush" cx="392" cy="668" rx="40" ry="24"/><ellipse class="blush" cx="768" cy="660" rx="40" ry="24"/><path class="ink" d="M701 697 698 694 691 695 638 736 627 743 620 745 616 744 609 737 597 713 591 708 584 709 568 727 549 755 534 770 523 753 506 712 503 710 497 711 495 713 495 720 520 774 528 782 535 783 546 777 554 769 587 724 597 742 605 752 615 757 624 757 640 750 700 704ZM328 469 279 497 264 509 237 537 209 520 204 519 200 522 199 528 203 532 227 546 229 550 200 607 185 661 182 664 156 656 148 656 144 660 144 664 148 668 174 674 182 678 179 696 180 725 183 742 190 761 183 765 138 781 134 788 137 792 144 793 162 785 198 773 208 787 224 802 259 824 351 856 370 858 375 857 379 851 376 846 355 844 274 817 237 796 211 770 214 766 254 752 323 735 330 730 330 725 327 722 320 722 311 726 256 738 204 757 197 745 192 719 193 683 195 681 215 689 230 704 234 704 238 701 238 695 231 685 223 679 196 667 212 611 236 563 242 555 275 575 292 590 296 591 301 587 300 580 293 573 271 557 251 546 249 543 283 510 296 501 335 480 337 476 335 470ZM1005 439 1000 438 965 462 941 475 923 456 905 444 880 430 875 430 871 433 871 438 874 442 911 463 926 477 929 482 887 504 864 528 864 533 869 537 875 535 896 513 935 494 938 495 949 531 953 560 953 602 950 634 945 658 935 682 930 675 919 671 899 656 871 640 836 624 830 624 828 626 827 631 830 635 869 653 920 686 925 688 932 686 933 688 914 727 894 759 876 749 835 720 828 718 824 721 824 727 829 732 887 771 860 811 837 839 819 857 805 867 803 855 799 851 796 851 791 855 793 882 797 886 802 886 840 855 873 815 899 776 915 784 936 799 944 799 947 795 947 791 943 787 909 767 907 763 927 730 944 695 957 661 962 639 966 591 965 553 962 532 949 487 1002 452 1007 447 1007 442ZM848 274 843 280 846 334 847 414 849 419 855 423 861 419 859 399 858 311 856 279 853 275ZM838 263 831 262 816 272 783 309 744 360 743 366 746 370 751 370 756 366 787 324 821 285 839 272 840 266ZM302 431 307 447 310 450 317 449 319 446 319 441 315 433 317 415 355 285 384 314 422 357 435 374 453 405 462 413 470 417 480 415 500 403 538 389 588 380 621 378 668 380 699 388 719 401 727 401 735 395 735 390 730 386 722 388 715 382 703 376 671 368 651 366 608 366 577 369 539 376 501 389 472 404 468 402 460 393 446 368 431 348 394 306 359 271 359 264 355 261 351 261 346 267 325 345 310 392Z"/><g class="eyes"><path class="ink" d="M474 532 469 533 466 539 462 584 462 611 464 616 470 619 475 618 479 614 478 609 474 605 479 536ZM684 522 679 526 681 583 685 599 689 604 695 606 700 602 700 599 695 591 693 578 692 531 690 524Z"/></g></svg><span>M</span><span>e</span><span>o</span><span>w</span><span>s</span></h1>
+    <span class="spacer"></span>
+    <button id="langBtn" class="lang" data-t="langBtn" data-tt="langLabel">中文</button>
+    <div class="modes" role="group" data-ta="mode">
+      <button data-mode="play" aria-pressed="true" data-t="play">Play</button>
+      <button data-mode="edit" aria-pressed="false" data-t="edit">Edit</button>
+    </div>
+  </div>
+
+  <div class="board-wrap">
+    <div class="meta">
+      <span class="pill play-only" id="timer">⏱ 0:00</span>
+      <span class="pill play-only" id="hintCount"></span>
+      <span class="pill edit-only" data-t="paint">🎨 Paint the regions</span>
+    </div>
+    <div id="board" data-ta="board"></div>
+    <div id="status"></div>
+  </div>
+
+  <aside class="panel">
+    <select id="size" aria-label="Grid size" hidden></select>
+    <div class="row" style="flex-wrap:nowrap">
+      <div class="stepper" role="group" data-ta="sizeGroup">
+        <button id="sizeDown" data-tt="smaller">−</button>
+        <span id="sizeLabel">8×8</span>
+        <button id="sizeUp" data-tt="bigger">+</button>
+      </div>
+      <button id="random" class="b-green" style="flex:1;padding:6px 10px" data-t="newBtn">🎲 New</button>
+      <button id="clear" class="edit-only b-red icon" data-tt="clear">🧹</button>
+    </div>
+
+
+    <div class="toggles play-only">
+      <label class="tbtn" data-tt="dotsTitle"><span data-t="dots">Dots</span> <input type="checkbox" id="autoX" checked><span class="knob" aria-hidden="true"></span></label>
+      <button id="reveal" data-t="reveal">👀 Show solution</button>
+    </div>
+
+    <section class="dock" id="dock">
+      <div id="hintCard" class="hintcard play-only" hidden>
+        <div class="hc-head"><b id="hcTitle"></b><button id="hcClose" data-tt="closeHint">✕</button></div>
+        <p id="hcBody"></p>
+        <p id="hcLegend"><i style="border:3px solid var(--hl)"></i><span data-t="legMove">this move</span> &nbsp; <i style="border:2px dashed var(--hl)"></i><span data-t="legWhy">why</span></p>
+        <button id="hcApply" class="b-purple wide"></button>
+      </div>
+      <div class="play-only dock-actions">
+        <button id="undo" class="icon" data-tt="undo">↶</button>
+        <button id="reset" class="icon" data-tt="reset">↺</button>
+        <button class="b-yellow" id="hintBtn" data-t="hint">🐾 Hint</button>
+      </div>
+      <div class="edit-only">
+        <div class="palette" id="palette"></div>
+        <div class="dock-actions">
+          <div class="seg-group">
+            <button data-tool="paint" aria-pressed="true" data-t="brush">🖌️ Brush</button>
+            <button data-tool="fill" aria-pressed="false" data-t="fill">🪣 Fill</button>
+            <button data-tool="erase" aria-pressed="false" data-tt="erase">🧽</button>
+          </div>
+          <span class="spacer"></span>
+          <button id="hide" class="icon" data-tt="hide">🙈</button>
+          <button class="b-pink" id="solve" data-t="solve">✨ Solve</button>
+        </div>
+      </div>
+    </section>
+
+  </aside>
+</main>
+
+<div class="win" id="win" hidden>
+  <div class="win-card" role="dialog" aria-labelledby="winTitle">
+    <svg class="cat" viewBox="78 205 986 738" aria-hidden="true"><path class="face" d="M575 380C790 380 960 480 960 620S790 862 575 862 190 760 190 620 360 380 575 380ZM300 452 352 268 478 414ZM742 372 838 270 860 428Z"/><ellipse class="blush" cx="392" cy="668" rx="40" ry="24"/><ellipse class="blush" cx="768" cy="660" rx="40" ry="24"/><path class="ink" d="M701 697 698 694 691 695 638 736 627 743 620 745 616 744 609 737 597 713 591 708 584 709 568 727 549 755 534 770 523 753 506 712 503 710 497 711 495 713 495 720 520 774 528 782 535 783 546 777 554 769 587 724 597 742 605 752 615 757 624 757 640 750 700 704ZM328 469 279 497 264 509 237 537 209 520 204 519 200 522 199 528 203 532 227 546 229 550 200 607 185 661 182 664 156 656 148 656 144 660 144 664 148 668 174 674 182 678 179 696 180 725 183 742 190 761 183 765 138 781 134 788 137 792 144 793 162 785 198 773 208 787 224 802 259 824 351 856 370 858 375 857 379 851 376 846 355 844 274 817 237 796 211 770 214 766 254 752 323 735 330 730 330 725 327 722 320 722 311 726 256 738 204 757 197 745 192 719 193 683 195 681 215 689 230 704 234 704 238 701 238 695 231 685 223 679 196 667 212 611 236 563 242 555 275 575 292 590 296 591 301 587 300 580 293 573 271 557 251 546 249 543 283 510 296 501 335 480 337 476 335 470ZM1005 439 1000 438 965 462 941 475 923 456 905 444 880 430 875 430 871 433 871 438 874 442 911 463 926 477 929 482 887 504 864 528 864 533 869 537 875 535 896 513 935 494 938 495 949 531 953 560 953 602 950 634 945 658 935 682 930 675 919 671 899 656 871 640 836 624 830 624 828 626 827 631 830 635 869 653 920 686 925 688 932 686 933 688 914 727 894 759 876 749 835 720 828 718 824 721 824 727 829 732 887 771 860 811 837 839 819 857 805 867 803 855 799 851 796 851 791 855 793 882 797 886 802 886 840 855 873 815 899 776 915 784 936 799 944 799 947 795 947 791 943 787 909 767 907 763 927 730 944 695 957 661 962 639 966 591 965 553 962 532 949 487 1002 452 1007 447 1007 442ZM848 274 843 280 846 334 847 414 849 419 855 423 861 419 859 399 858 311 856 279 853 275ZM838 263 831 262 816 272 783 309 744 360 743 366 746 370 751 370 756 366 787 324 821 285 839 272 840 266ZM302 431 307 447 310 450 317 449 319 446 319 441 315 433 317 415 355 285 384 314 422 357 435 374 453 405 462 413 470 417 480 415 500 403 538 389 588 380 621 378 668 380 699 388 719 401 727 401 735 395 735 390 730 386 722 388 715 382 703 376 671 368 651 366 608 366 577 369 539 376 501 389 472 404 468 402 460 393 446 368 431 348 394 306 359 271 359 264 355 261 351 261 346 267 325 345 310 392Z"/><g class="eyes"><path class="ink" d="M474 532 469 533 466 539 462 584 462 611 464 616 470 619 475 618 479 614 478 609 474 605 479 536ZM684 522 679 526 681 583 685 599 689 604 695 606 700 602 700 599 695 591 693 578 692 531 690 524Z"/></g></svg>
+    <div class="paws" aria-hidden="true">🐾 🐾 🐾</div>
+    <h2 id="winTitle"></h2>
+    <div class="stars" id="winStars"></div>
+    <div class="win-line" id="winTime"></div>
+    <div class="win-line" id="winHints"></div>
+    <span class="win-best" id="winBest" hidden data-t="best">🎉 New best time!</span>
+    <div class="row">
+      <button id="winClose" data-t="close">Close</button>
+      <button id="winNext" class="b-green" data-t="next">🎲 Next</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// your 10 colors first, then 2 extras for 11×11 and 12×12 grids
+const COLORS = ["#9B7FE6","#E9CF3F","#A0724A","#98D46A","#469656","#F26B60",
+                "#F59840","#4F9EE3","#9BD3F2","#B5B0BF","#EC7DB2","#C95ED0"];
+const KEYS = ["1","2","3","4","5","6","7","8","9","0","-","="];
+const MIN = 4, MAX = 12;
+const CAT = '<svg class="cat" viewBox="78 205 986 738" aria-hidden="true"><path class="face" d="M575 380C790 380 960 480 960 620S790 862 575 862 190 760 190 620 360 380 575 380ZM300 452 352 268 478 414ZM742 372 838 270 860 428Z"/><ellipse class="blush" cx="392" cy="668" rx="40" ry="24"/><ellipse class="blush" cx="768" cy="660" rx="40" ry="24"/><path class="ink" d="M701 697 698 694 691 695 638 736 627 743 620 745 616 744 609 737 597 713 591 708 584 709 568 727 549 755 534 770 523 753 506 712 503 710 497 711 495 713 495 720 520 774 528 782 535 783 546 777 554 769 587 724 597 742 605 752 615 757 624 757 640 750 700 704ZM328 469 279 497 264 509 237 537 209 520 204 519 200 522 199 528 203 532 227 546 229 550 200 607 185 661 182 664 156 656 148 656 144 660 144 664 148 668 174 674 182 678 179 696 180 725 183 742 190 761 183 765 138 781 134 788 137 792 144 793 162 785 198 773 208 787 224 802 259 824 351 856 370 858 375 857 379 851 376 846 355 844 274 817 237 796 211 770 214 766 254 752 323 735 330 730 330 725 327 722 320 722 311 726 256 738 204 757 197 745 192 719 193 683 195 681 215 689 230 704 234 704 238 701 238 695 231 685 223 679 196 667 212 611 236 563 242 555 275 575 292 590 296 591 301 587 300 580 293 573 271 557 251 546 249 543 283 510 296 501 335 480 337 476 335 470ZM1005 439 1000 438 965 462 941 475 923 456 905 444 880 430 875 430 871 433 871 438 874 442 911 463 926 477 929 482 887 504 864 528 864 533 869 537 875 535 896 513 935 494 938 495 949 531 953 560 953 602 950 634 945 658 935 682 930 675 919 671 899 656 871 640 836 624 830 624 828 626 827 631 830 635 869 653 920 686 925 688 932 686 933 688 914 727 894 759 876 749 835 720 828 718 824 721 824 727 829 732 887 771 860 811 837 839 819 857 805 867 803 855 799 851 796 851 791 855 793 882 797 886 802 886 840 855 873 815 899 776 915 784 936 799 944 799 947 795 947 791 943 787 909 767 907 763 927 730 944 695 957 661 962 639 966 591 965 553 962 532 949 487 1002 452 1007 447 1007 442ZM848 274 843 280 846 334 847 414 849 419 855 423 861 419 859 399 858 311 856 279 853 275ZM838 263 831 262 816 272 783 309 744 360 743 366 746 370 751 370 756 366 787 324 821 285 839 272 840 266ZM302 431 307 447 310 450 317 449 319 446 319 441 315 433 317 415 355 285 384 314 422 357 435 374 453 405 462 413 470 417 480 415 500 403 538 389 588 380 621 378 668 380 699 388 719 401 727 401 735 395 735 390 730 386 722 388 715 382 703 376 671 368 651 366 608 366 577 369 539 376 501 389 472 404 468 402 460 393 446 368 431 348 394 306 359 271 359 264 355 261 351 261 346 267 325 345 310 392Z"/><g class="eyes"><path class="ink" d="M474 532 469 533 466 539 462 584 462 611 464 616 470 619 475 618 479 614 478 609 474 605 479 536ZM684 522 679 526 681 583 685 599 689 604 695 606 700 602 700 599 695 591 693 578 692 531 690 524Z"/></g></svg>';
+const XMARK = '<svg class="x" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke-linecap="round">'
+  + '<path class="halo a" pathLength="1" d="M6.5 6.5l11 11"/><path class="halo b" pathLength="1" d="M17.5 6.5l-11 11"/>'
+  + '<path class="ink a" pathLength="1" d="M6.5 6.5l11 11"/><path class="ink b" pathLength="1" d="M17.5 6.5l-11 11"/></svg>';
+const EMPTY = 0, X = 1, Q = 2;
+
+const $ = s => document.querySelector(s);
+const board = $("#board"), statusEl = $("#status");
+
+let mode = "play", n = 8, grid = [], active = 0, tool = "paint", painting = false;
+let shown = null;                       // edit mode: solver's queens
+// play state
+let marks = [], history = [], answer = null, unique = true, gameKey = "";
+let hint = null, hintsUsed = 0, startT = Date.now(), elapsed = 0, over = null; // over: null | "won" | "revealed"
+
+const rc = i => [Math.floor(i / n), i % n];
+
+/* ================= language (English / 中文), remembered per browser ================= */
+// Game name: Meows / 彩虹喵. Chinese UI wording: 游玩 / 自定义 / 新关卡 / 揭秘 / 辅助点
+const NAMES_I18N = {
+  en: ["purple","yellow","brown","light green","dark green","red","orange","sky blue","light blue","grey","pink","magenta"],
+  zh: ["紫色","黄色","棕色","浅绿色","深绿色","红色","橙色","天蓝色","浅蓝色","灰色","粉色","洋红色"],
+};
+let lang = (() => {
+  try { const s = localStorage.getItem("queens-lang"); if (s === "en" || s === "zh") return s; } catch (e) {}
+  return /^zh/i.test(navigator.language || "") ? "zh" : "en";
+})();
+const nm = k => NAMES_I18N[lang][k];
+const cap = s => s[0].toUpperCase() + s.slice(1);
+
+// English helpers
+const enList = a => a.length < 2 ? String(a[0]) : a.slice(0, -1).join(", ") + " and " + a[a.length - 1];
+const enUnit = u => u.type === "region" ? `the ${nm(u.k)} region` : u.type === "row" ? `row ${u.k + 1}` : `column ${u.k + 1}`;
+const enCell = i => { const [r, c] = rc(i); return `row ${r + 1}, column ${c + 1}`; };
+// Chinese helpers
+const zhList = a => a.length < 2 ? String(a[0]) : a.slice(0, -1).join("、") + "和" + a[a.length - 1];
+const zhUnit = u => u.type === "region" ? `${nm(u.k)}区域` : u.type === "row" ? `第 ${u.k + 1} 行` : `第 ${u.k + 1} 列`;
+const zhCell = i => { const [r, c] = rc(i); return `第 ${r + 1} 行第 ${c + 1} 列`; };
+const zhLines = (dim, ls) => `第 ${zhList(ls)} ${dim === 0 ? "行" : "列"}`;
+
+const I18N = {
+  en: {
+    title: "Meows", logo: ["M", "e", "o", "w", "s"],
+    langBtn: "中文", langLabel: "切换到中文",
+    play: "Play", edit: "Edit", paint: "🎨 Paint the regions", newBtn: "🎲 New",
+    dots: "Dots", dotsTitle: "Dot the cells a cat already blocks", reveal: "👀 Show solution", hint: "🐾 Hint",
+    brush: "🖌️ Brush", fill: "🪣 Fill", solve: "✨ Solve", legMove: "this move", legWhy: "why",
+    close: "Close", next: "🎲 Next", best: "🎉 New best time!",
+    undo: "Undo", reset: "Reset board", smaller: "Smaller board", bigger: "Bigger board", clear: "Clear grid",
+    hide: "Hide cats", erase: "Erase", closeHint: "Close hint", board: "Puzzle grid", sizeGroup: "Board size", mode: "Mode",
+    region: k => `${nm(k)} region`,
+    solvedPlay: (t, h) => `Solved in ${t}${h ? ` with ${h} hint${h > 1 ? "s" : ""}` : " with no hints"}! 🐾`,
+    boardReset: "Board reset.",
+    revealed: "Here's the solution. Press Reset or New to play again.",
+    unplayable: "This grid has no solution, so it can't be played.",
+    multi: "Heads up: this grid has more than one solution.",
+    unpainted: u => `${u} cell${u > 1 ? "s are" : " is"} still unpainted.`,
+    missing: (n, m) => `A ${n}×${n} grid needs ${n} regions. Missing: ${enList(m)}.`,
+    noSolution: "No solution exists for this grid.",
+    solvedEdit: (ms, uniq) => `Solved in ${ms < 1 ? "under 1" : ms.toFixed(0)} ms. ${uniq ? "The solution is unique." : "Note: this grid has more than one solution."}`,
+    generating: "Generating…",
+    newGrid: "New grid loaded. Press Solve, or switch to Play.",
+    winTitles: ["Nice meow!", "Purr-fect!", "Paw-some!"],
+    winTime: (t, n) => `⏱ ${t} on ${n}×${n}`,
+    winHints: h => h ? `🐾 ${h} hint${h > 1 ? "s" : ""} used` : "💪 No hints!",
+    apply: { queen: () => "Place the cat", x: c => c > 1 ? `Mark these ${c} cells ✕` : "Mark it ✕", remove: () => "Remove the cat", unx: () => "Clear the ✕" },
+    hintText(h) {
+      switch (h.kind) {
+        case "conflict": {
+          const w = h.why;
+          const why = w.type === "row" ? `are both in row ${w.k + 1}` : w.type === "col" ? `are both in column ${w.k + 1}`
+                    : w.type === "region" ? `are both in the ${nm(w.k)} region` : "touch diagonally";
+          return { title: "Two cats are fighting!",
+            body: `The highlighted cats ${why}. Every row, column and region gets exactly one cat, and cats may never touch. Remove one of them.` };
+        }
+        case "wrongQueen": return { title: "This cat is in the wrong place",
+          body: `It doesn't break a rule yet, but with a cat at ${enCell(h.cell)} there's no way to fill every remaining row, column and region. It isn't part of the solution.` };
+        case "wrongX": return { title: "This ✕ is on a cat's cell",
+          body: `The solution needs a cat at ${enCell(h.cell)}, but it's marked ✕. Clear it so you don't rule it out by mistake.` };
+        case "single": {
+          const u = enUnit(h.unit);
+          return { title: `Only one spot left in ${u}`,
+            body: `Every other cell in <b>${u}</b> is either marked ✕ or blocked by a cat you've already placed (the dots). ${cap(u)} still needs a cat, so it has to go in the highlighted cell.` };
+        }
+        case "regLines": {
+          const word = h.dim === 0 ? "row" : "column", ws = h.k > 1 ? word + "s" : word;
+          const ls = enList(h.lines), names = enList(h.regs.map(nm));
+          return { title: `${cap(names)} only fit${h.k > 1 ? "" : "s"} in ${ws} ${ls}`,
+            body: h.k === 1
+              ? `Every cell where <b>the ${names} region</b> could still take a cat is in <b>${word} ${ls}</b> (dashed outline). So wherever the ${names} cat ends up, it will be ${word} ${ls}'s one and only cat. That means no other cell in ${word} ${ls} can have a cat.`
+              : `Every cell where <b>the ${names} regions</b> could still take a cat is in <b>${ws} ${ls}</b> (dashed outline). Those ${h.k} regions need ${h.k} cats, and they're squeezed into ${h.k} ${ws}, which hold exactly ${h.k} cats between them. So these regions use up every cat in ${ws} ${ls}, and no other region can place one there.` };
+        }
+        case "lineRegs": {
+          const word = h.dim === 0 ? "row" : "column", ws = h.k > 1 ? word + "s" : word;
+          const ls = enList(h.lines), names = enList(h.regs.map(nm));
+          return { title: `${cap(ws)} ${ls} only ha${h.k > 1 ? "ve" : "s"} room in ${names}`,
+            body: h.k === 1
+              ? `Every cell in <b>${word} ${ls}</b> that could still take a cat is inside <b>the ${names} region</b> (dashed outline). ${cap(word)} ${ls} needs a cat, so it will be the ${names} region's cat. Each region gets only one, so the rest of the ${names} region can't have a cat.`
+              : `Every open cell in <b>${ws} ${ls}</b> is inside <b>the ${names} regions</b> (dashed outline). Those ${h.k} ${ws} need ${h.k} cats, and only these ${h.k} regions can supply them, one each. So all of these regions' cats get used in ${ws} ${ls}, and the rest of those regions can't have a cat.` };
+        }
+        case "block": {
+          const u = enUnit(h.unit);
+          return { title: `A cat here would block ${u}`,
+            body: `${cap(u)} can only take its cat in one of the dashed cells. A cat in the highlighted cell would rule out <b>all</b> of them (same row, column or region, or touching), leaving ${u} with nowhere to go. So this cell can't hold a cat.` };
+        }
+        case "chain": {
+          let body = "Suppose a cat went in the highlighted cell. ";
+          h.steps.forEach((s, i) => {
+            body += i ? `Then ${enUnit(s)} would have only one spot, at ${enCell(s.cell)}, forcing a cat there. `
+                      : `That would leave ${enUnit(s)} with only one spot, at ${enCell(s.cell)}, forcing a cat there. `;
+          });
+          body += h.steps.length ? `After that, ${enUnit(h.dead)} would have <b>no room at all</b>.` : `That would leave ${enUnit(h.dead)} with <b>no room at all</b>.`;
+          body += " That's impossible, so this cell can't hold a cat.";
+          return { title: "A cat here leads to a dead end", body };
+        }
+        default: return { title: "No simple deduction here",
+          body: "None of the basic techniques find anything from this position. The solution has a cat in the highlighted cell, so here it is for free." };
+      }
+    },
+  },
+
+  zh: {
+    title: "彩虹喵", logo: ["彩", "虹", "喵"],
+    langBtn: "EN", langLabel: "Switch to English",
+    play: "游玩", edit: "自定义", paint: "🎨 给区域上色", newBtn: "🎲 新关卡",
+    dots: "辅助点", dotsTitle: "给已被猫咪挡住的格子打点", reveal: "👀 揭秘", hint: "🐾 提示",
+    brush: "🖌️ 画笔", fill: "🪣 填充", solve: "✨ 求解", legMove: "这一步", legWhy: "原因",
+    close: "关闭", next: "🎲 下一关", best: "🎉 新纪录！",
+    undo: "撤销", reset: "重来", smaller: "缩小棋盘", bigger: "放大棋盘", clear: "清空棋盘",
+    hide: "隐藏猫咪", erase: "橡皮擦", closeHint: "关闭提示", board: "棋盘", sizeGroup: "棋盘大小", mode: "模式",
+    region: k => `${nm(k)}区域`,
+    solvedPlay: (t, h) => `用时 ${t} 完成${h ? `，用了 ${h} 次提示` : "，没用提示"}！🐾`,
+    boardReset: "已重来。",
+    revealed: "这是答案。按重来或新关卡再玩一次。",
+    unplayable: "这个棋盘无解，没法玩。",
+    multi: "注意：这个棋盘不止一个解。",
+    unpainted: u => `还有 ${u} 个格子没上色。`,
+    missing: (n, m) => `${n}×${n} 的棋盘需要 ${n} 个区域。还缺：${zhList(m)}。`,
+    noSolution: "这个棋盘无解。",
+    solvedEdit: (ms, uniq) => `求解用时${ms < 1 ? "不到 1" : " " + ms.toFixed(0)} 毫秒。${uniq ? "答案唯一。" : "注意：这个棋盘不止一个解。"}`,
+    generating: "生成中…",
+    newGrid: "新棋盘已生成。按求解，或切换到游玩。",
+    winTitles: ["喵～不错！", "喵呜，真棒！", "完美喵！"],
+    winTime: (t, n) => `⏱ ${n}×${n} 用时 ${t}`,
+    winHints: h => h ? `🐾 用了 ${h} 次提示` : "💪 没用提示！",
+    apply: { queen: () => "放下猫咪", x: c => c > 1 ? `把这 ${c} 格标上 ✕` : "标上 ✕", remove: () => "移除猫咪", unx: () => "清除 ✕" },
+    hintText(h) {
+      switch (h.kind) {
+        case "conflict": {
+          const w = h.why;
+          const why = w.type === "row" ? `都在第 ${w.k + 1} 行` : w.type === "col" ? `都在第 ${w.k + 1} 列`
+                    : w.type === "region" ? `都在${nm(w.k)}区域` : "斜着挨在一起";
+          return { title: "两只猫咪打架啦！",
+            body: `高亮的两只猫咪${why}。每一行、每一列、每个区域都只能有一只猫咪，而且猫咪之间不能相邻。请移除其中一个。` };
+        }
+        case "wrongQueen": return { title: "这只猫咪放错了",
+          body: `它暂时没有违反规则，但如果在${zhCell(h.cell)}放猫咪，剩下的行、列和区域就无法全部填满。它不在答案里。` };
+        case "wrongX": return { title: "这个 ✕ 标在了猫咪的位置上",
+          body: `答案需要在${zhCell(h.cell)}放一只猫咪，但这里被标了 ✕。清除它，免得把正确位置排除掉。` };
+        case "single": {
+          const u = zhUnit(h.unit);
+          return { title: `${u}只剩一个位置`,
+            body: `<b>${u}</b>里的其他格子要么标了 ✕，要么被你已经放下的猫咪挡住了（小圆点）。${u}还需要一只猫咪，所以它只能放在高亮的格子里。` };
+        }
+        case "regLines": {
+          const word = h.dim === 0 ? "行" : "列", ls = zhLines(h.dim, h.lines), names = zhList(h.regs.map(nm));
+          return { title: `${names}区域只能放在${ls}`,
+            body: h.k === 1
+              ? `<b>${names}区域</b>里还能放猫咪的格子全都在<b>${ls}</b>（虚线框）。所以不管${names}的猫咪最后放在哪里，它都会是${ls}唯一的猫咪。因此${ls}的其他格子都不能放猫咪。`
+              : `<b>${names}区域</b>里还能放猫咪的格子全都在<b>${ls}</b>（虚线框）。这 ${h.k} 个区域需要 ${h.k} 只猫咪，却被挤在这 ${h.k} ${word}里，而这几${word}一共只能放 ${h.k} 只猫咪。所以这几${word}的猫咪都被这些区域用掉了，其他区域不能再在这里放猫咪。` };
+        }
+        case "lineRegs": {
+          const word = h.dim === 0 ? "行" : "列", ls = zhLines(h.dim, h.lines), names = zhList(h.regs.map(nm));
+          return { title: `${ls}只能在${names}区域放猫咪`,
+            body: h.k === 1
+              ? `<b>${ls}</b>里还能放猫咪的格子都在<b>${names}区域</b>内（虚线框）。${ls}需要一只猫咪，所以它就是${names}区域的猫咪。每个区域只能有一只猫咪，所以${names}区域的其他格子都不能放猫咪。`
+              : `<b>${ls}</b>里所有还能放猫咪的格子都在<b>${names}区域</b>内（虚线框）。这 ${h.k} ${word}需要 ${h.k} 只猫咪，只能由这 ${h.k} 个区域各出一个。所以这些区域的猫咪都会用在${ls}，这些区域的其他格子都不能放猫咪。` };
+        }
+        case "block": {
+          const u = zhUnit(h.unit);
+          return { title: `在这里放猫咪会堵死${u}`,
+            body: `${u}只能在虚线格子中的某一格放猫咪。如果在高亮的格子放猫咪，会把它们<b>全部</b>挡住（同一行、同一列、同一区域，或相邻），让${u}无处可放。所以这个格子不能放猫咪。` };
+        }
+        case "chain": {
+          let body = "假设在高亮的格子放一只猫咪。";
+          h.steps.forEach((s, i) => {
+            body += i ? `接着${zhUnit(s)}只剩${zhCell(s.cell)}一个位置，也必须放猫咪。`
+                      : `那么${zhUnit(s)}只剩${zhCell(s.cell)}一个位置，必须放猫咪。`;
+          });
+          body += h.steps.length ? `之后${zhUnit(h.dead)}就<b>完全没有位置</b>了。` : `那么${zhUnit(h.dead)}就<b>完全没有位置</b>了。`;
+          body += "这不可能，所以这个格子不能放猫咪。";
+          return { title: "在这里放猫咪会走进死路", body };
+        }
+        default: return { title: "这里没有简单的推理",
+          body: "从当前局面看，基础技巧找不到能推出的步骤。答案在高亮的格子里有一只猫咪，送你这一步。" };
+      }
+    },
+  },
+};
+const T = () => I18N[lang];
+
+function applyLang() {
+  const t = T();
+  document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
+  document.title = t.title;
+  document.querySelectorAll("[data-t]").forEach(el => { el.textContent = t[el.dataset.t]; });
+  document.querySelectorAll("[data-ta]").forEach(el => { el.setAttribute("aria-label", t[el.dataset.ta]); });
+  document.querySelectorAll("[data-tt]").forEach(el => { el.setAttribute("aria-label", t[el.dataset.tt]); el.title = t[el.dataset.tt]; });
+  const h1 = $("h1");
+  h1.querySelectorAll("span").forEach(s => s.remove());
+  t.logo.forEach(ch => { const s = document.createElement("span"); s.textContent = ch; h1.appendChild(s); });
+  buildPalette();
+  showHintCard();
+  if (over === "won") setStatus(t.solvedPlay(fmt(elapsed), hintsUsed), "ok");
+  else if (over === "revealed") setStatus(t.revealed);
+  else if (!statusEl.classList.contains("err")) setStatus("");
+  if (!$("#win").hidden) fillWin();
+  render();
+}
+function setLang(l) {
+  lang = l;
+  try { localStorage.setItem("queens-lang", l); } catch (e) {}
+  applyLang();
+}
+
+/* ================= setup ================= */
+for (let s = MIN; s <= MAX; s++) $("#size").add(new Option(`${s} × ${s}`, s));
+// size stepper: quick taps add up, and the new board loads once you stop tapping
+let wantSize = null, sizeTimer = 0;
+function stepSize(d) {
+  const s = Math.max(5, Math.min(MAX, (wantSize ?? n) + d));
+  wantSize = s; render();
+  clearTimeout(sizeTimer);
+  sizeTimer = setTimeout(() => {
+    if (wantSize === n) { wantSize = null; render(); return; }
+    $("#size").value = wantSize; $("#size").dispatchEvent(new Event("change"));
+  }, 350);
+}
+$("#sizeDown").onclick = () => stepSize(-1);
+$("#sizeUp").onclick = () => stepSize(1);
+
+function buildBoard() {
+  board.innerHTML = "";
+  board.style.gridTemplateColumns = board.style.gridTemplateRows = `repeat(${n},minmax(0,1fr))`;
+  for (let i = 0; i < n * n; i++) {
+    const d = document.createElement("div");
+    d.className = "cell"; d.dataset.i = i;
+    board.appendChild(d);
+  }
+  $("#size").value = n;
+}
+
+function buildPalette() {
+  const p = $("#palette"); p.innerHTML = "";
+  p.style.setProperty("--cols", n <= 8 ? n : Math.ceil(n / 2));
+  for (let k = 0; k < n; k++) {
+    const b = document.createElement("button");
+    b.className = "swatch"; b.style.background = COLORS[k];
+    b.title = T().region(k); b.setAttribute("aria-label", b.title);
+    b.onclick = () => { active = k; if (tool === "erase") tool = "paint"; render(); };
+    p.appendChild(b);
+  }
+}
+
+function loadGrid(newN, g) {
+  wantSize = null;
+  n = newN; grid = g;
+  if (active >= n) active = 0;
+  shown = null;
+  buildBoard(); buildPalette();
+}
+
+/* ================= game logic ================= */
+function attacks(a, b) {
+  const [ra, ca] = rc(a), [rb, cb] = rc(b);
+  return ra === rb || ca === cb || grid[a] === grid[b] || (Math.abs(ra - rb) <= 1 && Math.abs(ca - cb) <= 1);
+}
+const queens = () => marks.reduce((q, v, i) => (v === Q && q.push(i), q), []);
+
+function conflicts() {
+  const q = queens(), bad = new Set();
+  for (let a = 0; a < q.length; a++)
+    for (let b = a + 1; b < q.length; b++)
+      if (attacks(q[a], q[b])) { bad.add(q[a]); bad.add(q[b]); }
+  return bad;
+}
+
+function blocked() {
+  const q = queens(), s = new Set();
+  for (let i = 0; i < n * n; i++) if (marks[i] !== Q && q.some(j => attacks(i, j))) s.add(i);
+  return s;
+}
+
+function startGame() {
+  const sols = solve(grid, n, 2);
+  answer = sols[0] || null; unique = sols.length === 1;
+  marks = new Array(n * n).fill(EMPTY);
+  history = []; clearHint(); hintsUsed = 0; over = null;
+  startT = Date.now(); elapsed = 0;
+  gameKey = grid.join(",");
+  save();
+}
+
+function commit(before) {
+  if (before.every((v, i) => v === marks[i])) return;
+  history.push(before);
+  clearHint(); setStatus("");
+  const q = queens();
+  if (q.length === n && conflicts().size === 0) {
+    over = "won"; elapsed = Date.now() - startT; confetti(); onWin();
+    setStatus(T().solvedPlay(fmt(elapsed), hintsUsed), "ok");
+    popAll = true;
+  }
+  save(); render();
+}
+let popAll = false;
+
+function undo() {
+  if (!history.length || over) return;
+  marks = history.pop(); clearHint(); setStatus(""); save(); render();
+}
+function resetBoard() {
+  if (over === "revealed") { startGame(); setStatus(T().boardReset); render(); return; }
+  if (marks.every(v => v === EMPTY)) return;
+  history.push(marks.slice());
+  marks.fill(EMPTY); clearHint(); over = null; setStatus(""); save(); render();
+}
+
+/* ---------- hints ---------- */
+// A hint stores WHAT was found (kind + details), not finished sentences, so its text can be
+// shown in either language: { kind, ...details, cells (the move), action: "queen"|"x"|"remove"|"unx"|null,
+//                             reason (cells that explain why, dashed), area (unit being discussed, lightened) }
+function setHint(h) {
+  hint = { ...h, cells: new Set(h.cells), reason: new Set(h.reason || []), area: new Set(h.area || []) };
+  hintsUsed++;
+  setStatus(""); showHintCard(); save(); render();
+  return true;
+}
+function clearHint() { hint = null; showHintCard(); }
+
+function showHintCard() {
+  const card = $("#hintCard");
+  card.hidden = !hint;
+  document.body.classList.toggle("hinting", !!hint);
+  if (hint) {
+    const t = T(), txt = t.hintText(hint);
+    $("#hcTitle").textContent = txt.title;
+    $("#hcBody").innerHTML = txt.body;           // built only from this page's own strings
+    $("#hcApply").hidden = !hint.action;
+    $("#hcApply").textContent = hint.action ? t.apply[hint.action](hint.cells.size) : "";
+    $("#hcLegend").hidden = !hint.reason.size;
+  }
+  syncDock();
+}
+
+function applyHint() {
+  if (!hint || !hint.action) return;
+  const before = marks.slice();
+  for (const i of hint.cells) marks[i] = hint.action === "queen" ? Q : hint.action === "x" ? X : EMPTY;
+  commit(before);
+}
+
+function unitCells(type, k) {
+  const out = [];
+  for (let i = 0; i < n * n; i++) {
+    const [r, c] = rc(i);
+    if ((type === "region" && grid[i] === k) || (type === "row" && r === k) || (type === "col" && c === k)) out.push(i);
+  }
+  return out;
+}
+
+function giveHint() {
+  if (over) return;
+  const q = queens();
+
+  // 1. queens that attack each other
+  const bad = conflicts();
+  if (bad.size) {
+    let pair = null;
+    for (const a of bad) { for (const b of bad) if (a < b && attacks(a, b)) { pair = [a, b]; break; } if (pair) break; }
+    const [a, b] = pair, [ra, ca] = rc(a), [rb, cb] = rc(b);
+    const why = ra === rb ? { type: "row", k: ra } : ca === cb ? { type: "col", k: ca }
+              : grid[a] === grid[b] ? { type: "region", k: grid[a] } : { type: "diag" };
+    return setHint({ kind: "conflict", why, cells: pair, action: null });
+  }
+
+  // 2. is the current position still solvable?
+  const forced = new Array(n).fill(-1);
+  q.forEach(i => { const [r, c] = rc(i); forced[r] = c; });
+  const banned = marks.map(v => v === X);
+  const ref = solve(grid, n, 1, forced, banned)[0];
+  if (!ref) {
+    const withQ = solve(grid, n, 1, forced, null)[0];
+    if (!withQ) {
+      const wrong = q.find(i => { const [r, c] = rc(i); return answer[r] !== c; }) ?? q[0];
+      return setHint({ kind: "wrongQueen", cell: wrong, cells: [wrong], action: "remove" });
+    }
+    const wrongX = marks.findIndex((v, i) => v === X && withQ[rc(i)[0]] === rc(i)[1]);
+    return setHint({ kind: "wrongX", cell: wrongX, cells: [wrongX], action: "unx" });
+  }
+
+  // 3. logical deductions from the current position
+  const blk = blocked();
+  const isCand = i => marks[i] === EMPTY && !blk.has(i);
+  const hasQ = (type, k) => q.some(i => type === "region" ? grid[i] === k : rc(i)[type === "row" ? 0 : 1] === k);
+  const units = [];
+  for (const type of ["region", "row", "col"])
+    for (let k = 0; k < n; k++) {
+      if (hasQ(type, k)) continue;
+      const all = unitCells(type, k);
+      units.push({ type, k, all, cand: all.filter(isCand) });
+    }
+
+  // 3a. a unit with only one possible cell
+  for (const u of units)
+    if (u.cand.length === 1)
+      return setHint({ kind: "single", unit: { type: u.type, k: u.k }, cells: u.cand, action: "queen", area: u.all });
+
+  // 3b. k regions squeezed into k rows/columns, or k rows/columns that only have room in k regions
+  const trySubsets = k => {
+    const regions = units.filter(u => u.type === "region");
+    for (const dim of [0, 1]) {
+      const lineType = dim === 0 ? "row" : "col";
+
+      for (const set of combos(regions, k)) {
+        const cands = set.flatMap(u => u.cand);
+        const lines = new Set(cands.map(i => rc(i)[dim]));
+        if (lines.size !== k) continue;
+        const ks = new Set(set.map(u => u.k));
+        const elim = [];
+        for (let i = 0; i < n * n; i++) if (isCand(i) && lines.has(rc(i)[dim]) && !ks.has(grid[i])) elim.push(i);
+        if (!elim.length) continue;
+        return setHint({ kind: "regLines", k, dim, regs: set.map(u => u.k), lines: [...lines].sort((a, b) => a - b).map(x => x + 1),
+          cells: elim, action: "x", reason: cands, area: set.flatMap(u => u.all) });
+      }
+
+      const lines = units.filter(u => u.type === lineType);
+      for (const set of combos(lines, k)) {
+        const cands = set.flatMap(u => u.cand);
+        const regs = new Set(cands.map(i => grid[i]));
+        if (regs.size !== k) continue;
+        const ls = new Set(set.map(u => u.k));
+        const elim = [];
+        for (let i = 0; i < n * n; i++) if (isCand(i) && regs.has(grid[i]) && !ls.has(rc(i)[dim])) elim.push(i);
+        if (!elim.length) continue;
+        return setHint({ kind: "lineRegs", k, dim, regs: [...regs], lines: [...ls].sort((a, b) => a - b).map(x => x + 1),
+          cells: elim, action: "x", reason: cands, area: set.flatMap(u => u.all) });
+      }
+    }
+    return false;
+  };
+  if (trySubsets(1)) return;
+
+  // 3c. a cell that, if it held a queen, would wipe out every spot in some unit
+  const sorted = units.slice().sort((a, b) => a.cand.length - b.cand.length);
+  for (const u of sorted)
+    for (let i = 0; i < n * n; i++) {
+      if (!isCand(i) || u.cand.includes(i)) continue;
+      if (!u.cand.every(j => attacks(i, j))) continue;
+      return setHint({ kind: "block", unit: { type: u.type, k: u.k }, cells: [i], action: "x", reason: u.cand, area: u.all });
+    }
+
+  for (let k = 2; k <= Math.min(4, n - 2); k++) if (trySubsets(k)) return;
+
+  // 3d. short chain: a queen here forces other queens, until some unit runs out of room
+  const unitDefs = [];
+  for (const type of ["region", "row", "col"]) for (let k = 0; k < n; k++) unitDefs.push({ type, k, all: unitCells(type, k) });
+  for (const u of sorted) for (const start of u.cand) {
+    const res = chainContradiction(start, q, unitDefs);
+    if (!res) continue;
+    const { dead, steps } = res;
+    return setHint({ kind: "chain", steps, dead: { type: dead.type, k: dead.k }, cells: [start], action: "x",
+      reason: steps.map(s => s.cell), area: dead.all });
+  }
+
+  // 4. no simple deduction: reveal a queen from the solution
+  const r = ref.findIndex((c, r) => forced[r] < 0);
+  return setHint({ kind: "free", cells: [r * n + ref[r]], action: "queen" });
+}
+
+// Place a queen at `start`, keep adding queens wherever a unit has a single spot left.
+// Returns { dead: unit left with no spot, steps: [{cell, type, k}] } or null.
+function chainContradiction(start, placed, unitDefs) {
+  const open = marks.map(v => v === EMPTY);
+  const qs = [], steps = [];
+  const add = i => { qs.push(i); for (let j = 0; j < n * n; j++) if (open[j] && attacks(i, j)) open[j] = false; open[i] = false; };
+  placed.forEach(add);
+  add(start);
+  for (let guard = 0; guard < n; guard++) {
+    let forcedStep = null;
+    for (const u of unitDefs) {
+      if (u.all.some(i => qs.includes(i))) continue;
+      const c = u.all.filter(i => open[i]);
+      if (!c.length) return { dead: u, steps };
+      if (c.length === 1 && !forcedStep) forcedStep = { cell: c[0], type: u.type, k: u.k };
+    }
+    if (!forcedStep) return null;
+    steps.push(forcedStep);
+    add(forcedStep.cell);
+  }
+  return null;
+}
+
+function* combos(arr, k, start = 0, pick = []) {
+  if (pick.length === k) { yield pick.slice(); return; }
+  for (let i = start; i < arr.length; i++) { pick.push(arr[i]); yield* combos(arr, k, i + 1, pick); pick.pop(); }
+}
+
+function revealSolution() {
+  if (!answer) return;
+  history.push(marks.slice());
+  marks = new Array(n * n).fill(EMPTY);
+  answer.forEach((c, r) => marks[r * n + c] = Q);
+  over = "revealed"; elapsed = Date.now() - startT; stats.streak = 0; saveStats(); clearHint(); popAll = true;
+  setStatus(T().revealed);
+  save(); render();
+}
+
+/* ================= rendering ================= */
+const SYM = {
+  q: CAT, x: XMARK, dot: '<span class="dot"></span>',
+  gq: CAT.replace('class="cat"', 'class="cat ghost"'), gx: XMARK.replace('class="x"', 'class="x ghost"'),
+};
+function swapSym(el, sym, delay) {
+  el.dataset.sym = sym;
+  for (const old of [...el.children]) {
+    if (old.classList.contains("out")) continue;
+    old.classList.add("out");
+    setTimeout(() => old.remove(), 150);
+  }
+  if (!sym) return;
+  el.insertAdjacentHTML("beforeend", SYM[sym]);
+  const node = el.lastElementChild;
+  node.classList.add("in");
+  if (delay) node.style.animationDelay = delay + "ms";
+}
+
+function render() {
+  document.body.dataset.mode = mode;
+  document.querySelectorAll(".modes button").forEach(b => b.setAttribute("aria-pressed", b.dataset.mode === mode));
+  const cells = board.children;
+  // tiles sit on a dark backdrop with a small gap between them
+  board.style.setProperty("--gap", (n <= 9 ? 3 : 2) + "px");
+  board.style.setProperty("--tile-r", (n <= 6 ? 10 : n <= 9 ? 8 : 6) + "px");
+  const play = mode === "play";
+  const bad = play ? conflicts() : new Set();
+  const blk = play && $("#autoX").checked && !over ? blocked() : new Set();
+
+  for (let i = 0; i < n * n; i++) {
+    const [r, c] = rc(i), v = grid[i], el = cells[i];
+    el.style.backgroundColor = v < 0 ? "" : COLORS[v];
+    el.classList.toggle("unset", v < 0);
+
+    let sym = "";
+    if (play) {
+      if (marks[i] === Q) sym = "q";
+      else if (marks[i] === X) sym = "x";
+      else if (hint && hint.cells.has(i) && hint.action === "queen") sym = "gq";
+      else if (hint && hint.cells.has(i) && hint.action === "x") sym = "gx";
+      else if (blk.has(i)) sym = "dot";
+    } else if (shown && shown[r] === c) sym = "q";
+    const repop = sym === "q" && popAll;            // win / reveal: cats bounce in row by row
+    if ((el.dataset.sym || "") !== sym || repop) swapSym(el, sym, repop ? r * 40 : 0);
+    el.classList.toggle("bad", bad.has(i));
+    el.classList.toggle("hint-cell", play && !!hint && hint.cells.has(i));
+    el.classList.toggle("hint-area", play && !!hint && hint.area.has(i) && !hint.cells.has(i));
+    el.classList.toggle("hint-reason", play && !!hint && hint.reason.has(i) && !hint.cells.has(i));
+  }
+  popAll = false;
+  board.classList.toggle("won", play && over === "won");
+
+  const used = new Set(grid);
+  [...$("#palette").children].forEach((b, k) => {
+    b.setAttribute("aria-pressed", k === active && tool !== "erase");
+    b.classList.toggle("missing", !used.has(k));
+  });
+  document.querySelectorAll("[data-tool]").forEach(b => b.setAttribute("aria-pressed", b.dataset.tool === tool));
+  $("#undo").disabled = !history.length || !!over;
+  $("#hintBtn").disabled = !!over;
+  $("#reveal").disabled = !!over;
+  const sz = wantSize ?? n;
+  $("#sizeLabel").textContent = `${sz}×${sz}`;
+  $("#sizeDown").disabled = sz <= 5; $("#sizeUp").disabled = sz >= MAX;
+  updateMeta();
+}
+
+const fmt = ms => { const s = Math.floor(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
+function updateMeta() {
+  $("#timer").textContent = "⏱ " + fmt(over ? elapsed : Date.now() - startT);
+  $("#hintCount").textContent = hintsUsed ? `🐾 ${hintsUsed}` : "";
+}
+setInterval(() => { if (mode === "play" && !over) updateMeta(); }, 1000);
+
+function setStatus(msg, kind = "") { statusEl.textContent = msg; statusEl.className = kind; }
+
+/* ================= input ================= */
+function cellAt(x, y) {
+  const r = board.getBoundingClientRect(), pad = 9;          // border + padding
+  const size = (r.width - 2 * pad) / n;
+  const c = Math.floor((x - r.left - pad) / size), row = Math.floor((y - r.top - pad) / size);
+  return c < 0 || row < 0 || c >= n || row >= n ? -1 : row * n + c;
+}
+
+// ----- edit mode painting -----
+function paint(i) {
+  if (i < 0) return;
+  const val = tool === "erase" ? -1 : active;
+  if (tool === "fill") { floodFill(i, val); return; }
+  if (grid[i] === val) return;
+  grid[i] = val; edited();
+}
+function floodFill(start, val) {
+  const target = grid[start];
+  if (target === val) return;
+  const stack = [start];
+  while (stack.length) {
+    const i = stack.pop();
+    if (grid[i] !== target) continue;
+    grid[i] = val;
+    const [r, c] = rc(i);
+    if (r > 0) stack.push(i - n);
+    if (r < n - 1) stack.push(i + n);
+    if (c > 0) stack.push(i - 1);
+    if (c < n - 1) stack.push(i + 1);
+  }
+  edited();
+}
+function edited() { shown = null; setStatus(""); save(); render(); }
+
+// ----- play mode: tap cycles empty → ✕ → cat, drag marks ✕ -----
+let gesture = null;
+function dragApply(i) {
+  if (gesture.drag === "mark" && marks[i] === EMPTY) marks[i] = X;
+  else if (gesture.drag === "unmark" && marks[i] === X) marks[i] = EMPTY;
+}
+
+board.addEventListener("pointerdown", e => {
+  e.preventDefault();
+  const i = cellAt(e.clientX, e.clientY);
+  if (i < 0) return;
+  if (mode === "edit") { painting = tool !== "fill"; paint(i); return; }
+  if (over) return;
+  gesture = { start: i, last: i, drag: null, before: marks.slice(), x: e.clientX, y: e.clientY };
+});
+window.addEventListener("pointermove", e => {
+  if (mode === "edit") { if (painting) paint(cellAt(e.clientX, e.clientY)); return; }
+  if (!gesture) return;
+  const pts = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
+  if (!pts.length) pts.push(e);
+  let changed = false;
+  for (const p of pts) {
+    // walk from the previous point to this one in small steps so no cell is skipped
+    const dx = p.clientX - gesture.x, dy = p.clientY - gesture.y;
+    const steps = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 6));
+    for (let k = 1; k <= steps; k++) {
+      const i = cellAt(gesture.x + dx * k / steps, gesture.y + dy * k / steps);
+      if (i < 0 || i === gesture.last) continue;
+      if (!gesture.drag) { gesture.drag = marks[gesture.start] === X ? "unmark" : "mark"; dragApply(gesture.start); }
+      dragApply(i); gesture.last = i; changed = true;
+    }
+    gesture.x = p.clientX; gesture.y = p.clientY;
+  }
+  if (changed) render();
+});
+function endGesture() {
+  painting = false;
+  if (!gesture) return;
+  if (!gesture.drag) {
+    const s = gesture.start;
+    marks[s] = (marks[s] + 1) % 3;
+  }
+  const before = gesture.before; gesture = null;
+  commit(before);
+  render();
+}
+window.addEventListener("pointerup", endGesture);
+window.addEventListener("pointercancel", endGesture);
+
+function setTool(t) { tool = t; render(); }
+document.querySelectorAll("[data-tool]").forEach(b => b.onclick = () => setTool(b.dataset.tool));
+
+window.addEventListener("keydown", e => {
+  if (e.target.tagName === "TEXTAREA") return;
+  if (mode === "play") {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") { e.preventDefault(); undo(); }
+    else if (e.key.toLowerCase() === "h" && !e.ctrlKey && !e.metaKey) giveHint();
+    return;
+  }
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = KEYS.indexOf(e.key);
+  if (k >= 0 && k < n) { active = k; if (tool === "erase") tool = "paint"; render(); return; }
+  const t = { b: "paint", f: "fill", e: "erase" }[e.key.toLowerCase()];
+  if (t) setTool(t);
+  if (e.key === "Enter") runSolve();
+});
+
+/* ================= modes ================= */
+function setMode(m) {
+  if (m === mode) return;
+  if (m === "play") {
+    const err = validate();
+    if (err) { setStatus(err, "err"); return; }
+    if (!solve(grid, n, 1).length) { setStatus(T().unplayable, "err"); return; }
+    mode = "play";
+    if (grid.join(",") !== gameKey) startGame();
+    setStatus(unique ? "" : T().multi);
+  } else {
+    mode = "edit"; shown = null; clearHint(); setStatus("");
+  }
+  save(); render();
+}
+document.querySelectorAll(".modes button").forEach(b => b.onclick = () => setMode(b.dataset.mode));
+
+/* ================= solver ================= */
+// Row-by-row backtracking with bitmasks. One queen per row means "no touching"
+// only needs checking against the previous row's column.
+// forced[r] = column a queen must be in (or -1); banned[i] = cell may not hold a queen.
+function solve(g, n, limit = 2, forced = null, banned = null) {
+  const sols = [], cols = new Array(n);
+  const lastRow = new Array(n).fill(-1);
+  for (let i = 0; i < n * n; i++) lastRow[g[i]] = Math.max(lastRow[g[i]], Math.floor(i / n));
+  const closedBefore = new Array(n + 1).fill(0);
+  for (let r = 0; r <= n; r++)
+    for (let k = 0; k < n; k++) if (lastRow[k] < r) closedBefore[r] |= 1 << k;
+  const full = (1 << n) - 1;
+
+  (function bt(r, colMask, regMask, prev) {
+    if (r === n) { sols.push(cols.slice()); return sols.length >= limit; }
+    if (closedBefore[r] & ~regMask & full) return false;
+    const base = r * n, f = forced ? forced[r] : -1;
+    for (let c = 0; c < n; c++) {
+      if (f >= 0 && c !== f) continue;
+      if (colMask & (1 << c)) continue;
+      if (c >= prev - 1 && c <= prev + 1) continue;
+      if (banned && banned[base + c]) continue;
+      const k = g[base + c];
+      if (regMask & (1 << k)) continue;
+      cols[r] = c;
+      if (bt(r + 1, colMask | (1 << c), regMask | (1 << k), c)) return true;
+    }
+    return false;
+  })(0, 0, 0, -10);
+  return sols;
+}
+
+function validate() {
+  const unpainted = grid.filter(v => v < 0).length;
+  if (unpainted) return T().unpainted(unpainted);
+  const missing = [];
+  for (let k = 0; k < n; k++) if (!grid.includes(k)) missing.push(nm(k));
+  if (missing.length) return T().missing(n, missing);
+  return null;
+}
+
+function runSolve() {
+  const err = validate();
+  if (err) { setStatus(err, "err"); return; }
+  const t0 = performance.now();
+  const sols = solve(grid, n, 2);
+  const dt = performance.now() - t0;
+  if (!sols.length) { shown = null; render(); setStatus(T().noSolution, "err"); return; }
+  shown = sols[0]; popAll = true; render();
+  setStatus(T().solvedEdit(dt, sols.length === 1), "ok");
+}
+
+$("#solve").onclick = runSolve;
+$("#hide").onclick = () => { shown = null; setStatus(""); render(); };
+$("#clear").onclick = () => { grid.fill(-1); edited(); };
+$("#hintBtn").onclick = giveHint;
+$("#undo").onclick = undo;
+$("#reset").onclick = resetBoard;
+$("#reveal").onclick = revealSolution;
+$("#autoX").onchange = () => { save(); render(); };
+$("#size").onchange = e => {
+  const s = +e.target.value;
+  if (mode === "play") { newPuzzle(s); return; }
+  const old = grid, oldN = n, g = new Array(s * s).fill(-1);
+  for (let r = 0; r < Math.min(s, oldN); r++)
+    for (let c = 0; c < Math.min(s, oldN); c++) {
+      const v = old[r * oldN + c];
+      g[r * s + c] = v < s ? v : -1;
+    }
+  loadGrid(s, g); setStatus(""); save(); render();
+};
+
+/* ================= random puzzle generator ================= */
+function randomQueens(n) {
+  const cols = [], used = new Array(n).fill(false);
+  const order = () => [...Array(n).keys()].sort(() => Math.random() - .5);
+  (function bt(r) {
+    if (r === n) return true;
+    for (const c of order()) {
+      if (used[c] || (r && Math.abs(c - cols[r - 1]) <= 1)) continue;
+      used[c] = true; cols[r] = c;
+      if (bt(r + 1)) return true;
+      used[c] = false;
+    }
+    return false;
+  })(0);
+  return cols;
+}
+
+function growRegions(n, qs) {
+  const g = new Array(n * n).fill(-1), frontier = [];
+  qs.forEach((c, r) => { g[r * n + c] = r; frontier.push(r * n + c); });
+  let left = n * n - n;
+  while (left > 0) {
+    const fi = Math.floor(Math.random() * frontier.length), i = frontier[fi];
+    const r = Math.floor(i / n), c = i % n, nb = [];
+    if (r > 0 && g[i - n] < 0) nb.push(i - n);
+    if (r < n - 1 && g[i + n] < 0) nb.push(i + n);
+    if (c > 0 && g[i - 1] < 0) nb.push(i - 1);
+    if (c < n - 1 && g[i + 1] < 0) nb.push(i + 1);
+    if (!nb.length) { frontier.splice(fi, 1); continue; }
+    const j = nb[Math.floor(Math.random() * nb.length)];
+    g[j] = g[i]; frontier.push(j); left--;
+  }
+  const perm = [...Array(n).keys()].sort(() => Math.random() - .5);
+  return g.map(v => perm[v]);
+}
+
+function newPuzzle(size = n) {
+  setStatus(T().generating);
+  setTimeout(() => {
+    const t0 = performance.now();
+    let best = null;
+    while (performance.now() - t0 < 1500) {
+      const g = growRegions(size, randomQueens(size));
+      if (solve(g, size, 2).length === 1) { best = g; break; }
+      best = best || g;
+    }
+    loadGrid(size, best);
+    if (mode === "play") { startGame(); setStatus(""); }
+    else setStatus(T().newGrid);
+    save(); render();
+  }, 10);
+}
+$("#random").onclick = () => newPuzzle(n);
+
+/* ================= persistence (per-browser convenience) ================= */
+function save() {
+  try {
+    localStorage.setItem("queens-state", JSON.stringify({
+      n, grid, mode, marks, hintsUsed, over, gameKey, history: history.slice(-200),
+      elapsed: over ? elapsed : Date.now() - startT, autoX: $("#autoX").checked,
+    }));
+  } catch (e) {}
+}
+function restore() {
+  try {
+    const s = JSON.parse(localStorage.getItem("queens-state"));
+    if (!s || !s.grid || s.grid.length !== s.n * s.n) return false;
+    loadGrid(s.n, s.grid);
+    $("#autoX").checked = s.autoX !== false;
+    const sols = solve(grid, n, 2);
+    answer = sols[0] || null; unique = sols.length === 1;
+    marks = s.marks && s.marks.length === n * n ? s.marks : new Array(n * n).fill(EMPTY);
+    history = s.history || []; hintsUsed = s.hintsUsed || 0; over = s.over || null;
+    gameKey = s.gameKey || ""; elapsed = s.elapsed || 0; startT = Date.now() - elapsed;
+    mode = s.mode === "edit" || !answer ? "edit" : "play";
+    if (mode === "play" && grid.join(",") !== gameKey) startGame();
+    return true;
+  } catch (e) { return false; }
+}
+
+/* page padding follows the dock; the board's size does NOT (so switching modes never moves it) */
+function syncDock() {
+  const root = document.documentElement.style, card = $("#hintCard");
+  const full = $("#dock").offsetHeight;
+  root.setProperty("--dock-h", full + "px");
+  root.setProperty("--reserve", "300px");
+  if (card.hidden || mode !== "play") return;
+  // a hint card is open: shrink the board only if the card would cover it
+  const natural = Math.min(board.parentElement.clientWidth, Math.max(220, innerHeight - 300));
+  const room = innerHeight - full - 8 - board.getBoundingClientRect().top;
+  if (natural > room) root.setProperty("--reserve", (innerHeight - Math.max(200, room)) + "px");
+}
+new ResizeObserver(syncDock).observe($("#dock"));
+$("#hcApply").onclick = applyHint;
+$("#hcClose").onclick = () => { clearHint(); render(); };
+
+/* ---------- stats & win popup (saved per browser) ---------- */
+let stats = { wins: {}, best: {}, streak: 0 };
+try { stats = Object.assign(stats, JSON.parse(localStorage.getItem("queens-stats")) || {}); } catch (e) {}
+function saveStats() { try { localStorage.setItem("queens-stats", JSON.stringify(stats)); } catch (e) {} }
+
+function onWin() {
+  stats.wins[n] = (stats.wins[n] || 0) + 1;
+  const isBest = !stats.best[n] || elapsed < stats.best[n];
+  if (isBest) stats.best[n] = elapsed;
+  stats.streak++;
+  saveStats();
+  lastWin = { stars: hintsUsed === 0 ? 3 : hintsUsed <= 2 ? 2 : 1, time: elapsed, size: n, hints: hintsUsed, best: isBest && stats.wins[n] > 1 };
+  $("#winStars").innerHTML = [0, 1, 2].map(k => `<span class="${k < lastWin.stars ? "on" : ""}" style="animation-delay:${300 + k * 180}ms">★</span>`).join("");
+  fillWin();
+  setTimeout(() => { $("#win").hidden = false; }, 650);
+}
+let lastWin = null;
+function fillWin() {
+  if (!lastWin) return;
+  const t = T();
+  $("#winTitle").textContent = t.winTitles[lastWin.stars - 1];
+  $("#winTime").textContent = t.winTime(fmt(lastWin.time), lastWin.size);
+  $("#winHints").textContent = t.winHints(lastWin.hints);
+  $("#winBest").hidden = !lastWin.best;
+}
+$("#winClose").onclick = () => { $("#win").hidden = true; };
+$("#winNext").onclick = () => { $("#win").hidden = true; newPuzzle(n); };
+$("#win").onclick = e => { if (e.target.id === "win") $("#win").hidden = true; };
+
+function confetti() {   // colored bits plus paws, fish and yarn 🐱
+  for (let k = 0; k < 60; k++) {
+    const c = document.createElement("span");
+    c.className = "confetti";
+    if (k % 3 === 0) { c.classList.add("emoji"); c.textContent = ["🐾", "🐟", "🧶"][(k / 3) % 3]; }
+    c.style.left = Math.random() * 100 + "vw";
+    c.style.background = COLORS[k % COLORS.length];
+    c.style.animationDuration = 1.6 + Math.random() * 1.6 + "s";
+    c.style.animationDelay = Math.random() * .4 + "s";
+    document.body.appendChild(c);
+    setTimeout(() => c.remove(), 4000);
+  }
+}
+
+/* ================= start ================= */
+// restore the last game in this browser, or start a fresh random puzzle
+$("#langBtn").onclick = () => setLang(lang === "zh" ? "en" : "zh");
+if (restore()) applyLang();
+else { loadGrid(8, new Array(64).fill(-1)); applyLang(); newPuzzle(8); }
+</script>
+</body>
+</html>
