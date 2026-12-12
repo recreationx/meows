@@ -677,11 +677,9 @@ function undo() {
   if (!history.length || over) return;
   marks = history.pop(); clearHint(); setStatus(""); save(); render();
 }
+// ↺ restarts this puzzle from scratch: empty board, timer back to 0:00, hint count cleared
 function resetBoard() {
-  if (over === "revealed") { startGame(); setStatus(T().boardReset); render(); return; }
-  if (marks.every(v => v === EMPTY)) return;
-  history.push(marks.slice());
-  marks.fill(EMPTY); clearHint(); over = null; setStatus(""); save(); render();
+  startGame(); setStatus(T().boardReset); render();
 }
 
 /* ---------- hints ---------- */
