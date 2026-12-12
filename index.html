@@ -1057,20 +1057,13 @@ function snapPlay() {
   return { n, grid: grid.slice(), marks: marks.slice(), history: history.slice(-200), hintsUsed, over, gameKey,
            elapsed: over ? elapsed : Date.now() - startT };
 }
-function loadPlay(s) {
-  loadGrid(s.n, s.grid.slice());
-  const sols = solve(grid, n, 2);
-  answer = sols[0] || null; unique = sols.length === 1;
-  marks = s.marks && s.marks.length === n * n ? s.marks.slice() : new Array(n * n).fill(EMPTY);
-  history = s.history || []; hintsUsed = s.hintsUsed || 0; over = s.over || null;
-  gameKey = s.gameKey || ""; elapsed = s.elapsed || 0; startT = Date.now() - elapsed;   // clock resumes where it left off
-  if (grid.join(",") !== gameKey) startGame();
-}
-// from the start screen: Play resumes your unfinished game, or deals a fresh puzzle
+// from the start screen: Play always deals a fresh puzzle (same size as last time), timer from 0:00
 function enterPlay() {
-  mode = "play"; shown = null; clearHint(); setStatus("");
-  if (okSnap(playSnap) && !playSnap.over && solve(playSnap.grid, playSnap.n, 1).length) { loadPlay(playSnap); setStatus(unique ? "" : T().multi); }
-  else { loadGrid(okSnap(playSnap) ? playSnap.n : 8, new Array((okSnap(playSnap) ? playSnap.n : 8) ** 2).fill(0)); newPuzzle(n); }
+  mode = "play"; shown = null; clearHint(); setStatus(""); over = null;
+  const size = okSnap(playSnap) ? playSnap.n : 8;
+  loadGrid(size, new Array(size * size).fill(-1));
+  marks = new Array(size * size).fill(EMPTY); history = []; hintsUsed = 0; startT = Date.now(); elapsed = 0;
+  newPuzzle(size);
 }
 // Edit reopens the board you were designing (or a blank one)
 function enterEdit() {
