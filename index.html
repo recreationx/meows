@@ -7,7 +7,7 @@
 <title>Meows</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800;900&family=ZCOOL+KuaiLe&display=swap" rel="stylesheet">
 <style>
 :root{
   --bg:#fff1e3; --paws:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56'%3E%3Cg fill='%23ffdcc4'%3E%3Cellipse cx='14' cy='17' rx='4.6' ry='3.8'/%3E%3Ccircle cx='8.6' cy='11' r='2'/%3E%3Ccircle cx='12.2' cy='8.4' r='2'/%3E%3Ccircle cx='16' cy='8.4' r='2'/%3E%3Ccircle cx='19.4' cy='11' r='2'/%3E%3C/g%3E%3Cg fill='%23ffdcc4' transform='rotate(25 42 42)'%3E%3Cellipse cx='42' cy='45' rx='4.6' ry='3.8'/%3E%3Ccircle cx='36.6' cy='39' r='2'/%3E%3Ccircle cx='40.2' cy='36.4' r='2'/%3E%3Ccircle cx='44' cy='36.4' r='2'/%3E%3Ccircle cx='47.4' cy='39' r='2'/%3E%3C/g%3E%3C/svg%3E"); --panel:#ffffff; --btn:#ffffff; --ink:#3b2f4a;
@@ -16,11 +16,11 @@
   --hl:#7a5cff; --gridbg:#ffffff; --empty:#f6efe9;
   --err:#ff4d6d; --ok:#22a861;
   --col:520px; --reserve:300px;
-  --display:Fredoka,Nunito,ui-rounded,system-ui,"PingFang SC","Microsoft YaHei",sans-serif;
+  --display:Fredoka,Nunito,"ZCOOL KuaiLe",ui-rounded,system-ui,"PingFang SC","Microsoft YaHei",sans-serif;
 }
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;color:var(--text);font:700 15px/1.45 Nunito,ui-rounded,system-ui,sans-serif;
+body{margin:0;color:var(--text);font:700 15px/1.45 Nunito,"ZCOOL KuaiLe",ui-rounded,system-ui,sans-serif;
   background:var(--bg) var(--paws) 0 0/56px 56px}
 main{max-width:var(--col);margin:0 auto;padding:calc(12px + env(safe-area-inset-top)) 14px calc(var(--dock-h,150px) + 24px)}
 
@@ -30,12 +30,14 @@ h1{margin:0;display:flex;align-items:center;gap:3px;font:700 26px/1 var(--displa
 h1 svg{width:38px;height:38px;transform:rotate(-10deg);margin-right:2px;animation:bob 2.4s ease-in-out infinite}
 @keyframes bob{50%{transform:rotate(-4deg) translateY(-3px)}}
 h1 span{-webkit-text-stroke:2px var(--ink);paint-order:stroke fill;text-shadow:0 3px 0 var(--ink);display:inline-block}
-h1 span:nth-child(2){color:var(--pink);transform:rotate(-4deg)}
-h1 span:nth-child(3){color:var(--yellow);transform:rotate(3deg)}
-h1 span:nth-child(4){color:var(--green);transform:rotate(-2deg)}
-h1 span:nth-child(5){color:var(--blue);transform:rotate(4deg)}
-h1 span:nth-child(6){color:var(--purple);transform:rotate(-3deg)}
-h1 span:nth-child(7){color:#ffb062;transform:rotate(2deg)}
+:is(h1,.splash-logo) span:nth-of-type(1){color:var(--pink);transform:rotate(-4deg)}
+:is(h1,.splash-logo) span:nth-of-type(2){color:var(--yellow);transform:rotate(3deg)}
+:is(h1,.splash-logo) span:nth-of-type(3){color:var(--green);transform:rotate(-2deg)}
+:is(h1,.splash-logo) span:nth-of-type(4){color:var(--blue);transform:rotate(4deg)}
+:is(h1,.splash-logo) span:nth-of-type(5){color:var(--purple);transform:rotate(-3deg)}
+:is(h1,.splash-logo) span:nth-of-type(6){color:#ffb062;transform:rotate(2deg)}
+#playDraft{flex:none;min-height:42px;padding:0 14px;border-radius:14px;white-space:nowrap}
+#homeBtn{flex:none;width:46px;min-height:42px;padding:0;border-radius:14px;font-size:20px}
 .lang{flex:none;white-space:nowrap;min-height:40px;padding:0 9px;border-radius:14px;font-size:15px;box-shadow:0 4px 0 var(--ink)}
 .modes{display:flex;background:var(--btn);border:3px solid var(--ink);border-radius:16px;padding:3px;gap:3px;box-shadow:0 4px 0 var(--ink)}
 .modes button{min-height:34px;border:0;box-shadow:none;padding:2px 12px;border-radius:11px;background:transparent;color:var(--muted)}
@@ -198,6 +200,54 @@ body[data-mode=play] .edit-only, body[data-mode=edit] .play-only{display:none !i
 .confetti.emoji{background:none!important;border:0;width:auto;height:auto;font-size:22px}
 .confetti{position:fixed;top:-12px;width:10px;height:14px;border-radius:3px;z-index:50;pointer-events:none;animation:fall linear forwards;border:2px solid var(--ink)}
 @keyframes fall{to{transform:translateY(105vh) rotate(720deg)}}
+/* ---------- immersive play: no bottom bar; settings live in a slide-up menu ---------- */
+body[data-mode=play] main{min-height:100svh;display:flex;flex-direction:column}
+body[data-mode=play] .board-wrap{flex:1;justify-content:center;padding-bottom:3svh}
+body[data-mode=play] .dock{background:transparent;border-top:0;pointer-events:none}
+body[data-mode=play] .dock > *{pointer-events:auto}
+body[data-mode=play] .panel{position:fixed;left:0;right:0;bottom:0;z-index:30;max-width:var(--col);margin:0 auto;
+  border-bottom:0;border-radius:26px 26px 0 0;box-shadow:none;padding:10px 16px calc(20px + env(safe-area-inset-bottom));
+  transform:translateY(calc(100% + 10px));visibility:hidden;
+  transition:transform .3s cubic-bezier(.3,1.25,.5,1),visibility 0s .3s}
+body.menu-open[data-mode=play] .panel{transform:none;visibility:visible;transition:transform .3s cubic-bezier(.3,1.25,.5,1)}
+.grab{width:46px;height:6px;border-radius:9px;background:#e4dcea;margin:0 auto -4px}
+.scrim{position:fixed;inset:0;z-index:25;background:rgba(59,47,74,.35);animation:fade .2s}
+.scrim[hidden]{display:none}
+
+/* ---------- Chinese text a touch bigger (ZCOOL KuaiLe runs small) ---------- */
+html:lang(zh-CN) body{font-size:17px}
+html:lang(zh-CN) h1{font-size:30px}
+html:lang(zh-CN) :is(#random,#reveal,.tbtn,#solve,#hcApply,#winClose,#winNext){font-size:18px}
+html:lang(zh-CN) #playDraft,html:lang(zh-CN) .lang{font-size:17px}
+html:lang(zh-CN) .seg-group button{font-size:16px}
+.dock-actions button{white-space:nowrap}
+.edit-only .dock-actions{gap:5px} .seg-group button{padding:2px 5px} #solve{padding:6px 11px} #hide{width:44px}
+html:lang(zh-CN) #hintBtn{font-size:23px}
+html:lang(zh-CN) :is(#status,.pill){font-size:17px}
+html:lang(zh-CN) .hc-head b{font-size:19px}
+html:lang(zh-CN) #hcBody{font-size:16px}
+html:lang(zh-CN) #hcLegend{font-size:14px}
+html:lang(zh-CN) .win-line{font-size:19px}
+html:lang(zh-CN) .win-card h2{font-size:36px}
+/* ---------- startup screen ---------- */
+.splash{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:24px 24px 8svh;background:var(--bg) var(--paws) 0 0/56px 56px}
+.splash[hidden]{display:none}
+.splash.leaving{animation:splashOut .35s ease-in forwards;pointer-events:none}
+@keyframes splashOut{to{opacity:0;transform:scale(1.06)}}
+.splash .lang{position:absolute;top:calc(14px + env(safe-area-inset-top));right:16px}
+.splash-cat{width:150px;height:118px;animation:catIn .6s cubic-bezier(.3,1.6,.5,1) both}
+.splash-cat svg{width:100%;height:100%;animation:bob 2.4s ease-in-out infinite}
+@keyframes catIn{from{transform:scale(.3) rotate(-20deg);opacity:0}}
+.splash-logo{display:flex;gap:4px;margin:10px 0 44px;font:700 60px/1.1 var(--display);white-space:nowrap}
+.splash-logo span{display:inline-block;-webkit-text-stroke:3px var(--ink);paint-order:stroke fill;text-shadow:0 5px 0 var(--ink);
+  animation:letterIn .55s cubic-bezier(.3,1.7,.5,1) both}
+@keyframes letterIn{from{transform:translateY(-60px) scale(.4);opacity:0}}
+.splash-btns{display:flex;flex-direction:column;gap:18px;width:min(100%,280px);animation:slideup .45s .45s ease-out both}
+.splash-btns button{min-height:66px;font-size:25px;border-radius:22px;box-shadow:0 6px 0 var(--ink)}
+.splash-btns button:active{transform:translateY(6px);box-shadow:0 0 0 var(--ink)}
+html:lang(zh-CN) .splash-btns button{font-size:28px}
+html:lang(zh-CN) .splash-logo{font-size:68px}
 </style>
 </head>
 <body data-mode="play">
@@ -205,11 +255,8 @@ body[data-mode=play] .edit-only, body[data-mode=edit] .play-only{display:none !i
   <div class="topbar">
     <h1><svg class="cat" viewBox="78 205 986 738" aria-hidden="true"><path class="face" d="M575 380C790 380 960 480 960 620S790 862 575 862 190 760 190 620 360 380 575 380ZM300 452 352 268 478 414ZM742 372 838 270 860 428Z"/><ellipse class="blush" cx="392" cy="668" rx="40" ry="24"/><ellipse class="blush" cx="768" cy="660" rx="40" ry="24"/><path class="ink" d="M701 697 698 694 691 695 638 736 627 743 620 745 616 744 609 737 597 713 591 708 584 709 568 727 549 755 534 770 523 753 506 712 503 710 497 711 495 713 495 720 520 774 528 782 535 783 546 777 554 769 587 724 597 742 605 752 615 757 624 757 640 750 700 704ZM328 469 279 497 264 509 237 537 209 520 204 519 200 522 199 528 203 532 227 546 229 550 200 607 185 661 182 664 156 656 148 656 144 660 144 664 148 668 174 674 182 678 179 696 180 725 183 742 190 761 183 765 138 781 134 788 137 792 144 793 162 785 198 773 208 787 224 802 259 824 351 856 370 858 375 857 379 851 376 846 355 844 274 817 237 796 211 770 214 766 254 752 323 735 330 730 330 725 327 722 320 722 311 726 256 738 204 757 197 745 192 719 193 683 195 681 215 689 230 704 234 704 238 701 238 695 231 685 223 679 196 667 212 611 236 563 242 555 275 575 292 590 296 591 301 587 300 580 293 573 271 557 251 546 249 543 283 510 296 501 335 480 337 476 335 470ZM1005 439 1000 438 965 462 941 475 923 456 905 444 880 430 875 430 871 433 871 438 874 442 911 463 926 477 929 482 887 504 864 528 864 533 869 537 875 535 896 513 935 494 938 495 949 531 953 560 953 602 950 634 945 658 935 682 930 675 919 671 899 656 871 640 836 624 830 624 828 626 827 631 830 635 869 653 920 686 925 688 932 686 933 688 914 727 894 759 876 749 835 720 828 718 824 721 824 727 829 732 887 771 860 811 837 839 819 857 805 867 803 855 799 851 796 851 791 855 793 882 797 886 802 886 840 855 873 815 899 776 915 784 936 799 944 799 947 795 947 791 943 787 909 767 907 763 927 730 944 695 957 661 962 639 966 591 965 553 962 532 949 487 1002 452 1007 447 1007 442ZM848 274 843 280 846 334 847 414 849 419 855 423 861 419 859 399 858 311 856 279 853 275ZM838 263 831 262 816 272 783 309 744 360 743 366 746 370 751 370 756 366 787 324 821 285 839 272 840 266ZM302 431 307 447 310 450 317 449 319 446 319 441 315 433 317 415 355 285 384 314 422 357 435 374 453 405 462 413 470 417 480 415 500 403 538 389 588 380 621 378 668 380 699 388 719 401 727 401 735 395 735 390 730 386 722 388 715 382 703 376 671 368 651 366 608 366 577 369 539 376 501 389 472 404 468 402 460 393 446 368 431 348 394 306 359 271 359 264 355 261 351 261 346 267 325 345 310 392Z"/><g class="eyes"><path class="ink" d="M474 532 469 533 466 539 462 584 462 611 464 616 470 619 475 618 479 614 478 609 474 605 479 536ZM684 522 679 526 681 583 685 599 689 604 695 606 700 602 700 599 695 591 693 578 692 531 690 524Z"/></g></svg><span>M</span><span>e</span><span>o</span><span>w</span><span>s</span></h1>
     <span class="spacer"></span>
-    <button id="langBtn" class="lang" data-t="langBtn" data-tt="langLabel">中文</button>
-    <div class="modes" role="group" data-ta="mode">
-      <button data-mode="play" aria-pressed="true" data-t="play">Play</button>
-      <button data-mode="edit" aria-pressed="false" data-t="edit">Edit</button>
-    </div>
+    <button id="playDraft" class="b-green edit-only" data-t="playBoard">▶ Play</button>
+    <button id="homeBtn" data-tt="home">🏠</button>
   </div>
 
   <div class="board-wrap">
@@ -222,7 +269,8 @@ body[data-mode=play] .edit-only, body[data-mode=edit] .play-only{display:none !i
     <div id="status"></div>
   </div>
 
-  <aside class="panel">
+  <aside class="panel" id="panel">
+    <div class="grab play-only" aria-hidden="true"></div>
     <select id="size" aria-label="Grid size" hidden></select>
     <div class="row" style="flex-wrap:nowrap">
       <div class="stepper" role="group" data-ta="sizeGroup">
@@ -240,6 +288,8 @@ body[data-mode=play] .edit-only, body[data-mode=edit] .play-only{display:none !i
       <button id="reveal" data-t="reveal">👀 Show solution</button>
     </div>
 
+
+  </aside>
     <section class="dock" id="dock">
       <div id="hintCard" class="hintcard play-only" hidden>
         <div class="hc-head"><b id="hcTitle"></b><button id="hcClose" data-tt="closeHint">✕</button></div>
@@ -248,6 +298,7 @@ body[data-mode=play] .edit-only, body[data-mode=edit] .play-only{display:none !i
         <button id="hcApply" class="b-purple wide"></button>
       </div>
       <div class="play-only dock-actions">
+        <button id="menuBtn" class="icon" data-tt="menu">⚙️</button>
         <button id="undo" class="icon" data-tt="undo">↶</button>
         <button id="reset" class="icon" data-tt="reset">↺</button>
         <button class="b-yellow" id="hintBtn" data-t="hint">🐾 Hint</button>
@@ -266,9 +317,18 @@ body[data-mode=play] .edit-only, body[data-mode=edit] .play-only{display:none !i
         </div>
       </div>
     </section>
-
-  </aside>
 </main>
+<div class="scrim" id="scrim" hidden></div>
+
+<div class="splash" id="splash">
+  <button id="splashLang" class="lang" data-t="langBtn" data-tt="langLabel">中文</button>
+  <div class="splash-cat" id="splashCat"></div>
+  <div class="splash-logo" id="splashLogo"></div>
+  <div class="splash-btns">
+    <button id="startPlay" class="b-yellow" data-t="startPlay">🐾 Play</button>
+    <button id="startEdit" class="b-pink" data-t="startEdit">🎨 Edit</button>
+  </div>
+</div>
 
 <div class="win" id="win" hidden>
   <div class="win-card" role="dialog" aria-labelledby="winTitle">
@@ -335,12 +395,13 @@ const zhLines = (dim, ls) => `第 ${zhList(ls)} ${dim === 0 ? "行" : "列"}`;
 const I18N = {
   en: {
     title: "Meows", logo: ["M", "e", "o", "w", "s"],
-    langBtn: "中文", langLabel: "切换到中文",
+    langBtn: "中文", langLabel: "切换到中文", playBoard: "▶ Play", home: "Home",
+    startPlay: "🐾 Play", startEdit: "🎨 Edit",
     play: "Play", edit: "Edit", paint: "🎨 Paint the regions", newBtn: "🎲 New",
     dots: "Dots", dotsTitle: "Dot the cells a cat already blocks", reveal: "👀 Show solution", hint: "🐾 Hint",
     brush: "🖌️ Brush", fill: "🪣 Fill", solve: "✨ Solve", legMove: "this move", legWhy: "why",
     close: "Close", next: "🎲 Next", best: "🎉 New best time!",
-    undo: "Undo", reset: "Reset board", smaller: "Smaller board", bigger: "Bigger board", clear: "Clear grid",
+    menu: "Menu", undo: "Undo", reset: "Reset board", smaller: "Smaller board", bigger: "Bigger board", clear: "Clear grid",
     hide: "Hide cats", erase: "Erase", closeHint: "Close hint", board: "Puzzle grid", sizeGroup: "Board size", mode: "Mode",
     region: k => `${nm(k)} region`,
     solvedPlay: (t, h) => `Solved in ${t}${h ? ` with ${h} hint${h > 1 ? "s" : ""}` : " with no hints"}! 🐾`,
@@ -353,7 +414,7 @@ const I18N = {
     noSolution: "No solution exists for this grid.",
     solvedEdit: (ms, uniq) => `Solved in ${ms < 1 ? "under 1" : ms.toFixed(0)} ms. ${uniq ? "The solution is unique." : "Note: this grid has more than one solution."}`,
     generating: "Generating…",
-    newGrid: "New grid loaded. Press Solve, or switch to Play.",
+    newGrid: "New grid loaded. Press Solve, or ▶ Play to try it.",
     winTitles: ["Nice meow!", "Purr-fect!", "Paw-some!"],
     winTime: (t, n) => `⏱ ${t} on ${n}×${n}`,
     winHints: h => h ? `🐾 ${h} hint${h > 1 ? "s" : ""} used` : "💪 No hints!",
@@ -415,12 +476,13 @@ const I18N = {
 
   zh: {
     title: "彩虹喵", logo: ["彩", "虹", "喵"],
-    langBtn: "EN", langLabel: "Switch to English",
+    langBtn: "EN", langLabel: "Switch to English", playBoard: "▶ 试玩", home: "主页",
+    startPlay: "🐾 游玩", startEdit: "🎨 自定义",
     play: "游玩", edit: "自定义", paint: "🎨 给区域上色", newBtn: "🎲 新关卡",
     dots: "辅助点", dotsTitle: "给已被猫咪挡住的格子打点", reveal: "👀 揭秘", hint: "🐾 提示",
     brush: "🖌️ 画笔", fill: "🪣 填充", solve: "✨ 求解", legMove: "这一步", legWhy: "原因",
     close: "关闭", next: "🎲 下一关", best: "🎉 新纪录！",
-    undo: "撤销", reset: "重来", smaller: "缩小棋盘", bigger: "放大棋盘", clear: "清空棋盘",
+    menu: "菜单", undo: "撤销", reset: "重来", smaller: "缩小棋盘", bigger: "放大棋盘", clear: "清空棋盘",
     hide: "隐藏猫咪", erase: "橡皮擦", closeHint: "关闭提示", board: "棋盘", sizeGroup: "棋盘大小", mode: "模式",
     region: k => `${nm(k)}区域`,
     solvedPlay: (t, h) => `用时 ${t} 完成${h ? `，用了 ${h} 次提示` : "，没用提示"}！🐾`,
@@ -433,7 +495,7 @@ const I18N = {
     noSolution: "这个棋盘无解。",
     solvedEdit: (ms, uniq) => `求解用时${ms < 1 ? "不到 1" : " " + ms.toFixed(0)} 毫秒。${uniq ? "答案唯一。" : "注意：这个棋盘不止一个解。"}`,
     generating: "生成中…",
-    newGrid: "新棋盘已生成。按求解，或切换到游玩。",
+    newGrid: "新棋盘已生成。按求解，或按试玩。",
     winTitles: ["喵～不错！", "喵呜，真棒！", "完美喵！"],
     winTime: (t, n) => `⏱ ${n}×${n} 用时 ${t}`,
     winHints: h => h ? `🐾 用了 ${h} 次提示` : "💪 没用提示！",
@@ -503,6 +565,8 @@ function applyLang() {
   const h1 = $("h1");
   h1.querySelectorAll("span").forEach(s => s.remove());
   t.logo.forEach(ch => { const s = document.createElement("span"); s.textContent = ch; h1.appendChild(s); });
+  $("#splashLogo").innerHTML = "";
+  t.logo.forEach((ch, i) => { const s = document.createElement("span"); s.textContent = ch; s.style.animationDelay = .15 + i * .07 + "s"; $("#splashLogo").appendChild(s); });
   buildPalette();
   showHintCard();
   if (over === "won") setStatus(t.solvedPlay(fmt(elapsed), hintsUsed), "ok");
@@ -831,7 +895,6 @@ function swapSym(el, sym, delay) {
 
 function render() {
   document.body.dataset.mode = mode;
-  document.querySelectorAll(".modes button").forEach(b => b.setAttribute("aria-pressed", b.dataset.mode === mode));
   const cells = board.children;
   // tiles sit on a dark backdrop with a small gap between them
   board.style.setProperty("--gap", (n <= 9 ? 3 : 2) + "px");
@@ -883,7 +946,7 @@ function updateMeta() {
   $("#timer").textContent = "⏱ " + fmt(over ? elapsed : Date.now() - startT);
   $("#hintCount").textContent = hintsUsed ? `🐾 ${hintsUsed}` : "";
 }
-setInterval(() => { if (mode === "play" && !over) updateMeta(); }, 1000);
+setInterval(() => { if (mode === "play" && !over && $("#splash").hidden) updateMeta(); }, 1000);
 
 function setStatus(msg, kind = "") { statusEl.textContent = msg; statusEl.className = kind; }
 
@@ -989,21 +1052,46 @@ window.addEventListener("keydown", e => {
 });
 
 /* ================= modes ================= */
-function setMode(m) {
-  if (m === mode) return;
-  if (m === "play") {
-    const err = validate();
-    if (err) { setStatus(err, "err"); return; }
-    if (!solve(grid, n, 1).length) { setStatus(T().unplayable, "err"); return; }
-    mode = "play";
-    if (grid.join(",") !== gameKey) startGame();
-    setStatus(unique ? "" : T().multi);
-  } else {
-    mode = "edit"; shown = null; clearHint(); setStatus("");
-  }
-  save(); render();
+// Play and Edit each keep their own board: your game in progress, and the board you're designing.
+let playSnap = null, draft = null;
+const okSnap = s => s && Array.isArray(s.grid) && s.n >= MIN && s.n <= MAX && s.grid.length === s.n * s.n;
+function snapPlay() {
+  return { n, grid: grid.slice(), marks: marks.slice(), history: history.slice(-200), hintsUsed, over, gameKey,
+           elapsed: over ? elapsed : Date.now() - startT };
 }
-document.querySelectorAll(".modes button").forEach(b => b.onclick = () => setMode(b.dataset.mode));
+function loadPlay(s) {
+  loadGrid(s.n, s.grid.slice());
+  const sols = solve(grid, n, 2);
+  answer = sols[0] || null; unique = sols.length === 1;
+  marks = s.marks && s.marks.length === n * n ? s.marks.slice() : new Array(n * n).fill(EMPTY);
+  history = s.history || []; hintsUsed = s.hintsUsed || 0; over = s.over || null;
+  gameKey = s.gameKey || ""; elapsed = s.elapsed || 0; startT = Date.now() - elapsed;   // clock resumes where it left off
+  if (grid.join(",") !== gameKey) startGame();
+}
+// from the start screen: Play resumes your unfinished game, or deals a fresh puzzle
+function enterPlay() {
+  mode = "play"; shown = null; clearHint(); setStatus("");
+  if (okSnap(playSnap) && !playSnap.over && solve(playSnap.grid, playSnap.n, 1).length) { loadPlay(playSnap); setStatus(unique ? "" : T().multi); }
+  else { loadGrid(okSnap(playSnap) ? playSnap.n : 8, new Array((okSnap(playSnap) ? playSnap.n : 8) ** 2).fill(0)); newPuzzle(n); }
+}
+// Edit reopens the board you were designing (or a blank one)
+function enterEdit() {
+  mode = "edit"; shown = null; clearHint(); setStatus("");
+  if (okSnap(draft)) loadGrid(draft.n, draft.grid.slice());
+  else loadGrid(8, new Array(64).fill(-1));
+}
+// Edit → ▶ Play: send the board you designed straight into a game
+function playDraft() {
+  const err = validate();
+  if (err) { setStatus(err, "err"); return; }
+  if (!solve(grid, n, 1).length) { setStatus(T().unplayable, "err"); return; }
+  draft = { n, grid: grid.slice() };
+  mode = "play"; shown = null;
+  startGame();
+  setStatus(unique ? "" : T().multi);
+  setMenu(false); save(); render();
+}
+$("#playDraft").onclick = playDraft;
 
 /* ================= solver ================= */
 // Row-by-row backtracking with bitmasks. One queen per row means "no touching"
@@ -1131,30 +1219,31 @@ function newPuzzle(size = n) {
 }
 $("#random").onclick = () => newPuzzle(n);
 
+/* ---------- slide-up menu (play mode) ---------- */
+function setMenu(open) {
+  document.body.classList.toggle("menu-open", open);
+  $("#scrim").hidden = !open;
+  $("#panel").inert = mode === "play" && !open;
+}
+$("#menuBtn").onclick = () => setMenu(true);
+$("#scrim").onclick = () => setMenu(false);
+$("#reveal").addEventListener("click", () => setMenu(false));
+$("#random").addEventListener("click", () => setMenu(false));
+
 /* ================= persistence (per-browser convenience) ================= */
 function save() {
-  try {
-    localStorage.setItem("queens-state", JSON.stringify({
-      n, grid, mode, marks, hintsUsed, over, gameKey, history: history.slice(-200),
-      elapsed: over ? elapsed : Date.now() - startT, autoX: $("#autoX").checked,
-    }));
-  } catch (e) {}
+  if (mode === "play") playSnap = snapPlay(); else draft = { n, grid: grid.slice() };
+  try { localStorage.setItem("queens-state", JSON.stringify({ play: playSnap, draft, autoX: $("#autoX").checked })); } catch (e) {}
 }
 function restore() {
   try {
     const s = JSON.parse(localStorage.getItem("queens-state"));
-    if (!s || !s.grid || s.grid.length !== s.n * s.n) return false;
-    loadGrid(s.n, s.grid);
+    if (!s) return;
+    if (s.grid) { if (s.mode === "edit") s.draft = { n: s.n, grid: s.grid }; else s.play = s; }   // older save format
+    if (okSnap(s.play)) playSnap = s.play;
+    if (okSnap(s.draft)) draft = s.draft;
     $("#autoX").checked = s.autoX !== false;
-    const sols = solve(grid, n, 2);
-    answer = sols[0] || null; unique = sols.length === 1;
-    marks = s.marks && s.marks.length === n * n ? s.marks : new Array(n * n).fill(EMPTY);
-    history = s.history || []; hintsUsed = s.hintsUsed || 0; over = s.over || null;
-    gameKey = s.gameKey || ""; elapsed = s.elapsed || 0; startT = Date.now() - elapsed;
-    mode = s.mode === "edit" || !answer ? "edit" : "play";
-    if (mode === "play" && grid.join(",") !== gameKey) startGame();
-    return true;
-  } catch (e) { return false; }
+  } catch (e) {}
 }
 
 /* page padding follows the dock; the board's size does NOT (so switching modes never moves it) */
@@ -1218,9 +1307,29 @@ function confetti() {   // colored bits plus paws, fish and yarn 🐱
 
 /* ================= start ================= */
 // restore the last game in this browser, or start a fresh random puzzle
-$("#langBtn").onclick = () => setLang(lang === "zh" ? "en" : "zh");
-if (restore()) applyLang();
-else { loadGrid(8, new Array(64).fill(-1)); applyLang(); newPuzzle(8); }
+$("#splashLang").onclick = () => setLang(lang === "zh" ? "en" : "zh");
+
+/* start screen: shown on every page load, and by the 🏠 button */
+$("#splashCat").innerHTML = CAT;
+function goHome() {
+  save(); setMenu(false); $("#win").hidden = true;
+  const sp = $("#splash"); sp.classList.remove("leaving"); sp.hidden = false;
+  applyLang();   // replays the logo animation
+}
+function leaveSplash(m) {
+  if ($("#splash").classList.contains("leaving")) return;   // ignore double taps
+  if (m === "play") enterPlay(); else enterEdit();
+  setMenu(false); save(); render();
+  $("#splash").classList.add("leaving");
+  setTimeout(() => { $("#splash").hidden = true; }, 350);
+}
+$("#startPlay").onclick = () => leaveSplash("play");
+$("#startEdit").onclick = () => leaveSplash("edit");
+$("#homeBtn").onclick = goHome;
+
+restore();   // brings back your saved game and your saved design
+loadGrid(8, new Array(64).fill(-1));   // placeholder behind the start screen
+mode = "edit"; applyLang(); setMenu(false);
 </script>
 </body>
 </html>
