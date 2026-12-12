@@ -73,7 +73,7 @@ export function logo(scene: Scene, x: number, y: number, letters: string[], size
 export class Pill {
   private g: Phaser.GameObjects.Graphics;
   private t: Phaser.GameObjects.Text;
-  constructor(scene: Scene, parent: Phaser.GameObjects.Container, private x: number, private align: "left" | "right") {
+  constructor(private scene: Scene, parent: Phaser.GameObjects.Container, private x: number, private align: "left" | "center" | "right") {
     this.g = scene.add.graphics();
     this.t = text(scene, 0, 16, "", { size: 15 }).setOrigin(0.5);
     parent.add([this.g, this.t]);
@@ -82,12 +82,18 @@ export class Pill {
     this.t.setText(s).setVisible(!!s);
     this.g.clear();
     if (!s) return this;
-    const w = this.t.width + 26, left = this.align === "left" ? this.x : this.x - w;
+    const w = this.t.width + 26, left = this.align === "left" ? this.x : this.align === "center" ? this.x - w / 2 : this.x - w;
     this.t.setX(left + w / 2);
     chunkyBox(this.g, left, 0, w, 32, 16, C.white, 3);
     return this;
   }
   setVisible(on: boolean) { this.g.setVisible(on); this.t.setVisible(on && !!this.t.text); }
+  /** A quick bounce to draw the eye. */
+  pulse() {
+    this.scene.tweens.killTweensOf(this.t);
+    this.t.setScale(1);
+    this.scene.tweens.add({ targets: this.t, scale: 1.35, duration: 120, yoyo: true, ease: "Quad.Out" });
+  }
 }
 
 export type StatusKind = "" | "ok" | "error";

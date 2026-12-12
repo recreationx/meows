@@ -21,6 +21,9 @@ export interface Strings {
   winTitles: string[];
   winTime(time: string, n: number): string;
   winHints(hints: number): string;
+  wrongLock(livesLeft: number): string;  // a cat that can't be right
+  lost: string;                        // status line once the lives run out
+  lostTitle: string; lostBody: string; retry: string;
   apply: Record<HintAction, (cells: number) => string>;
   /** Explain a hint on an n×n board. */
   hintText(h: Hint, n: number): { title: string; body: string };

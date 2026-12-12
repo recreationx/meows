@@ -29,6 +29,9 @@ export const zh: Strings = {
   winTitles: ["喵～不错！", "喵呜，真棒！", "完美喵！"],
   winTime: (t, n) => `⏱ ${n}×${n} 用时 ${t}`,
   winHints: h => h ? `🐾 用了 ${h} 次提示` : "💪 没用提示！",
+  wrongLock: l => `这只猫咪不能放在这里。−1 ❤️（还剩 ${l} 条命）`,
+  lost: "生命用完了。再试一次，或者换个新关卡。",
+  lostTitle: "生命用完啦！", lostBody: "每只猫咪都必须放对哦。\n确定了再双击！", retry: "↺ 再试一次",
   apply: { queen: () => "放下猫咪", x: c => c > 1 ? `把这 ${c} 格标上 ✕` : "标上 ✕", remove: () => "移除猫咪", unx: () => "清除 ✕" },
 
   hintText(h, n) {

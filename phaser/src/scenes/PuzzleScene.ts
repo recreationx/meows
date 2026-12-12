@@ -1,7 +1,7 @@
-// The puzzle screen: the board, timer, hints, ⚙️ menu and the win celebration.
+// The puzzle screen: the board, timer, lives, hints, ⚙️ menu and the end-of-round popups.
 import Phaser from "phaser";
 import { W, C, DEPTH, REGION_COLORS, css } from "../theme";
-import { EMPTY, X, Q, type Hint, type Mark } from "../logic/game";
+import { EMPTY, X, Q, LIVES, type Hint, type Mark } from "../logic/game";
 import { T } from "../i18n";
 import { game, prefs } from "../state";
 import { BaseScene } from "./BaseScene";
@@ -11,14 +11,20 @@ import { button, Pill, statusColor, type Button, type StatusKind } from "../ui/w
 import { confetti } from "../ui/effects";
 import { TileView, type TileSymbol } from "./puzzle/TileView";
 import { hintCard } from "./puzzle/hintCard";
-import { winPopup } from "./puzzle/winPopup";
+import { winPopup, lostPopup } from "./puzzle/popups";
 import { settingsMenu } from "./puzzle/settingsMenu";
 
 const BUTTON_H = 52;
+const DOUBLE_TAP_MS = 320;
 const fmt = (ms: number) => { const s = Math.floor(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
 
-/** A touch on the board: a tap cycles empty → ✕ → cat; dragging marks (or clears) ✕ along the way. */
-interface Gesture { start: number; last: number; drag: null | "mark" | "unmark"; before: Mark[]; orig: Mark; swipe: Swipe }
+/**
+ * A touch on the board: a tap toggles ✕; dragging marks (or clears) ✕ along the way. Cats and red ✕s ignore both.
+ * Two quick taps on one tile put a cat there, or take it away (see doubleTap).
+ */
+interface Gesture { start: number; last: number; drag: null | "mark" | "unmark"; before: Mark[]; orig: Mark; tapped: boolean; swipe: Swipe }
+/** The last plain tap, so a second tap on the same tile can make it a double-tap. */
+interface Tap { cell: number; time: number; changed: boolean }
 
 export class PuzzleScene extends BaseScene {
   private board!: BoardView;
@@ -28,14 +34,16 @@ export class PuzzleScene extends BaseScene {
   private ring!: Phaser.GameObjects.Graphics;
   private timer!: Pill;
   private hintCount!: Pill;
+  private hearts!: Pill;
   private status!: Phaser.GameObjects.Text;
   private undoBtn!: Button;
   private hintBtn!: Button;
   private buttonsTop = 0;
   private card: Phaser.GameObjects.Container | null = null;
-  private win: Phaser.GameObjects.Container | null = null;
+  private popup: Phaser.GameObjects.Container | null = null;   // win / out-of-lives
   private closeMenu: (() => void) | null = null;
   private gesture: Gesture | null = null;
+  private lastTap: Tap | null = null;
   private sizeTimer: Phaser.Time.TimerEvent | null = null;
 
   constructor() { super("puzzle"); }
@@ -43,7 +51,7 @@ export class PuzzleScene extends BaseScene {
   create() {
     this.setup();
     if (!game.grid.length) game.newPuzzle(prefs.size);
-    this.tiles = []; this.card = null; this.win = null; this.closeMenu = null; this.gesture = null; this.sizeTimer = null;
+    this.tiles = []; this.card = null; this.popup = null; this.closeMenu = null; this.gesture = null; this.lastTap = null; this.sizeTimer = null;
 
     this.topBarTitle();
     this.homeButton();
@@ -54,6 +62,7 @@ export class PuzzleScene extends BaseScene {
 
     if (game.over === "won") this.setStatus(T().solvedPlay(fmt(game.time()), game.hintsUsed), "ok");
     else if (game.over === "revealed") this.setStatus(T().revealed);
+    else if (game.over === "lost") this.setStatus(T().lost, "error");
     else if (!game.unique) this.setStatus(T().multi);
     this.refresh();
     if (game.hint) this.showHintCard();
@@ -85,6 +94,7 @@ export class PuzzleScene extends BaseScene {
     k.addAt(this.ring, 0);
     this.timer = new Pill(this, k, -size / 2, "left");
     this.hintCount = new Pill(this, k, size / 2, "right");
+    this.hearts = new Pill(this, k, 0, "center");
 
     for (let i = 0; i < n * n; i++) {
       const [cx, cy] = board.center(i);
@@ -105,40 +115,51 @@ export class PuzzleScene extends BaseScene {
 
   private setupInput() {
     this.input.on("pointerdown", (p: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]) => {
-      if (over.length || game.over || this.win || this.closeMenu) return;
+      if (over.length || game.over || this.popup || this.closeMenu) return;
       const i = this.board.cellAt(p.worldX, p.worldY);
       if (i < 0) return;
-      this.gesture = { start: i, last: i, drag: null, before: game.marks.slice(), orig: game.marks[i], swipe: new Swipe(this.board, p) };
+      const last = this.lastTap;
+      this.lastTap = null;
+      if (last && last.cell === i && this.time.now - last.time < DOUBLE_TAP_MS) {
+        if (last.changed) game.undo();                          // take back the first tap of the pair
+        this.doubleTap(i);
+        return;
+      }
+      const fixed = game.fixed(i);
+      this.gesture = { start: i, last: i, drag: null, before: game.marks.slice(), orig: game.marks[i], tapped: !fixed, swipe: new Swipe(this.board, p) };
+      if (fixed) { this.tiles[i].nudge(); return; }             // taps don't change it (but you can start a swipe here)
       this.tiles[i].squish(true);
-      game.marks[i] = ((game.marks[i] + 1) % 3) as Mark;      // respond the instant you touch
-      if (game.marks[i] === Q) navigator.vibrate?.(8);
+      game.marks[i] = game.marks[i] === X ? EMPTY : X;          // respond the instant you touch
       this.refresh();
     });
 
     this.input.on("pointermove", (p: Phaser.Input.Pointer) => {
       const g = this.gesture;
       if (!g || !p.isDown) return;
-      let changed = false;
+      const swiped = new Set<number>();
       g.swipe.move(p, i => {
         if (i === g.last) return;
         if (!g.drag) {                                          // it's a drag after all: undo the tap, mark ✕ instead
-          game.marks[g.start] = g.orig;
+          if (g.tapped) game.marks[g.start] = g.orig;
           g.drag = g.orig === X ? "unmark" : "mark";
           this.dragMark(g.start);
           this.tiles[g.start].squish(false);
+          swiped.add(g.start);
         }
-        this.dragMark(i);
-        g.last = i; changed = true;
+        if (this.dragMark(i)) navigator.vibrate?.(4);   // a tiny tick for each ✕ stamped (or cleared)
+        swiped.add(i);
+        g.last = i;
       });
-      if (changed) this.refresh();
+      if (swiped.size) this.refresh(false, swiped);
     });
 
     const end = () => {
       const g = this.gesture;
       if (!g) return;
       this.gesture = null;
-      this.tiles[g.start].squish(false);
-      const hadHint = !!game.hint, won = game.commit(g.before);
+      if (g.tapped) this.tiles[g.start].squish(false);
+      const moves = game.history.length, hadHint = !!game.hint, won = game.commit(g.before);
+      this.lastTap = g.drag ? null : { cell: g.start, time: this.time.now, changed: game.history.length > moves };
       if (hadHint && !game.hint) this.hideHintCard();
       if (won) this.onWin(); else this.setStatus(game.unique ? "" : T().multi);
       this.refresh(won);
@@ -147,26 +168,65 @@ export class PuzzleScene extends BaseScene {
     this.input.on("pointerupoutside", end);
   }
 
+  /** Mark (or clear) a ✕ under a dragging finger (cats and red ✕s are skipped). Returns true if the tile changed. */
   private dragMark(i: number) {
     const drag = this.gesture!.drag;
-    if (drag === "mark" && game.marks[i] === EMPTY) game.marks[i] = X;
-    else if (drag === "unmark" && game.marks[i] === X) game.marks[i] = EMPTY;
+    if (game.fixed(i)) return false;
+    if (drag === "mark" && game.marks[i] === EMPTY) { game.marks[i] = X; return true; }
+    if (drag === "unmark" && game.marks[i] === X) { game.marks[i] = EMPTY; return true; }
+    return false;
+  }
+
+  /** Double-tap: put a cat here (it's checked at once: a wrong one leaves a red ✕ and costs a life), or take it away. */
+  private doubleTap(i: number) {
+    const hadHint = !!game.hint, result = game.toggleCat(i);
+    if (hadHint && !game.hint) this.hideHintCard();
+    switch (result) {
+      case null:
+        this.tiles[i].nudge();
+        break;
+      case "placed": case "removed":
+        navigator.vibrate?.(12);
+        this.setStatus(game.unique ? "" : T().multi);
+        break;
+      case "won":
+        this.onWin();
+        break;
+      case "wrong": case "lost":
+        this.tiles[i].reject();
+        this.loseLife();
+        if (result === "lost") this.onLose(); else this.setStatus(T().wrongLock(game.lives), "error");
+        break;
+    }
+    this.refresh(result === "won");
+  }
+
+  /** A heart breaks: the hearts bounce, the board shudders, and the phone buzzes. */
+  private loseLife() {
+    this.hearts.pulse();
+    navigator.vibrate?.([30, 40, 30]);
+    const k = this.board.container;
+    this.tweens.add({ targets: k, x: { from: W / 2 - 7, to: W / 2 + 7 }, duration: 50, yoyo: true, repeat: 2, onComplete: () => k.setX(W / 2) });
   }
 
   // ---------------------------------------------------------------- drawing the game state
 
-  /** Bring every tile, highlight and button up to date. `popCats` makes every cat pop in again, row by row. */
-  private refresh(popCats = false) {
+  /**
+   * Bring every tile, highlight and button up to date. `popCats` makes every cat pop in again, row by row;
+   * `swiped` = tiles a finger just dragged over.
+   */
+  private refresh(popCats = false, swiped?: Set<number>) {
     const bad = game.conflicts(), dots = game.over || !prefs.dots ? new Set<number>() : game.blocked(), h = game.hint;
     for (let i = 0; i < game.n * game.n; i++) {
       const hinted = h?.cells.has(i);
-      const sym: TileSymbol = game.marks[i] === Q ? (bad.has(i) ? "crossCat" : "cat")
+      const sym: TileSymbol = game.wrong[i] ? "wrongX"
+        : game.marks[i] === Q ? (bad.has(i) ? "crossCat" : "cat")
         : game.marks[i] === X ? "x"
         : hinted && h!.action === "queen" ? "hintCat"
         : hinted && h!.action === "x" ? "hintX"
         : dots.has(i) ? "dot" : "";
       const cat = sym === "cat" || sym === "crossCat";
-      this.tiles[i].show(sym, popCats && cat ? game.rc(i)[0] * 40 : undefined);
+      this.tiles[i].show(sym, { popDelay: popCats && cat ? game.rc(i)[0] * 40 : undefined, swiped: swiped?.has(i) });
       this.tiles[i].setBad(bad.has(i));
     }
     this.drawHighlights(h);
@@ -193,6 +253,7 @@ export class PuzzleScene extends BaseScene {
   private updatePills() {
     this.timer.set("⏱ " + fmt(game.time()));
     this.hintCount.set(game.hintsUsed ? `🐾 ${game.hintsUsed}` : "");
+    this.hearts.set("❤️".repeat(game.lives) + "🤍".repeat(LIVES - game.lives));
   }
 
   private setStatus(msg: string, kind: StatusKind = "") {
@@ -217,9 +278,9 @@ export class PuzzleScene extends BaseScene {
   }
 
   private openMenu() {
-    if (this.closeMenu || this.win) return;
+    if (this.closeMenu || this.popup) return;
     this.closeMenu = settingsMenu(this, this.H, {
-      size: game.n, dots: prefs.dots, canReveal: !game.over,
+      size: game.n, dots: prefs.dots, canReveal: !game.over || game.over === "lost",
       onSize: n => {                                          // deal the new size once you stop tapping
         this.sizeTimer?.remove();
         this.sizeTimer = this.time.delayedCall(450, () => { if (n !== game.n) { prefs.size = n; this.newPuzzle(n); } });
@@ -266,19 +327,30 @@ export class PuzzleScene extends BaseScene {
     this.tweens.add({ targets: this.board.container, y, scale, duration: 300, ease: "Cubic.Out" });
   }
 
-  // ---------------------------------------------------------------- winning
+  // ---------------------------------------------------------------- end of the round
 
   private onWin() {
     this.setStatus(T().solvedPlay(fmt(game.time()), game.hintsUsed), "ok");
     confetti(this, this.H);
     this.time.delayedCall(650, () => {
-      if (this.win || !game.over) return;
-      this.win = winPopup(this, this.H, { time: fmt(game.time()), n: game.n, hints: game.hintsUsed },
-        () => this.closeWin(), () => { this.closeWin(); this.newPuzzle(); });
+      if (this.popup || game.over !== "won") return;
+      this.popup = winPopup(this, this.H, { time: fmt(game.time()), n: game.n, hints: game.hintsUsed },
+        () => this.closePopup(), () => { this.closePopup(); this.newPuzzle(); });
     });
   }
 
-  private closeWin() { this.win?.destroy(); this.win = null; }
+  private onLose() {
+    this.setStatus(T().lost, "error");
+    this.time.delayedCall(800, () => {
+      if (this.popup || game.over !== "lost") return;
+      this.popup = lostPopup(this, this.H,
+        () => { this.closePopup(); this.reset(); },
+        () => { this.closePopup(); this.newPuzzle(); },
+        () => this.closePopup());
+    });
+  }
+
+  private closePopup() { this.popup?.destroy(); this.popup = null; }
 }
 
 /** A dashed square outline centred on (cx, cy), `s` from centre to edge. */

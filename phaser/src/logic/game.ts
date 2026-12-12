@@ -4,6 +4,10 @@ import { solve, generatePuzzle } from "./solver";
 export const EMPTY = 0, X = 1, Q = 2;
 export type Mark = typeof EMPTY | typeof X | typeof Q;
 export const MIN = 5, MAX = 12;
+export const LIVES = 3;
+
+/** What a double-tap did. */
+export type CatResult = "placed" | "removed" | "won" | "wrong" | "lost";
 
 export type UnitType = "region" | "row" | "col";
 export interface Unit { type: UnitType; k: number }
@@ -35,13 +39,15 @@ function* combos<T>(arr: T[], k: number, start = 0, pick: T[] = []): Generator<T
 export class Game {
   n = 8;
   grid: number[] = [];          // region of each cell
-  marks: Mark[] = [];           // what you've put on each cell
+  marks: Mark[] = [];           // what you've put on each cell: ✕ (tap) or a cat (double-tap)
+  wrong: boolean[] = [];        // red ✕: a cat was tried here and couldn't be right. Permanent, even through undo
   history: Mark[][] = [];       // undo stack of earlier `marks`
   answer: number[] | null = null;
   unique = true;
   hint: Hint | null = null;
   hintsUsed = 0;
-  over: null | "won" | "revealed" = null;
+  lives = LIVES;                // a wrong cat costs one; at 0 the round is lost
+  over: null | "won" | "revealed" | "lost" = null;
   private startT = Date.now();
   private elapsed = 0;
 
@@ -56,7 +62,8 @@ export class Game {
     const sols = solve(this.grid, this.n, 2);
     this.answer = sols[0] ?? null; this.unique = sols.length === 1;
     this.marks = new Array<Mark>(this.n * this.n).fill(EMPTY);
-    this.history = []; this.hint = null; this.hintsUsed = 0; this.over = null;
+    this.wrong = new Array<boolean>(this.n * this.n).fill(false);
+    this.history = []; this.hint = null; this.hintsUsed = 0; this.lives = LIVES; this.over = null;
     this.startT = Date.now(); this.elapsed = 0;
   }
 
@@ -87,6 +94,9 @@ export class Game {
     return s;
   }
 
+  /** A cell your taps and swipes can't change: a cat (only a double-tap removes it) or a red ✕. */
+  fixed(i: number) { return this.marks[i] === Q || this.wrong[i]; }
+
   /** Record a finished move (`before` = the marks before it). Returns true if it just won the game. */
   commit(before: Mark[]) {
     if (before.every((v, i) => v === this.marks[i])) return false;
@@ -98,13 +108,50 @@ export class Game {
 
   undo() {
     if (!this.history.length || this.over) return false;
-    this.marks = this.history.pop()!; this.hint = null;
+    this.marks = this.history.pop()!;
+    this.wrong.forEach((w, i) => { if (w) this.marks[i] = X; });   // red ✕s stay
+    this.hint = null;
     return true;
   }
 
-  /** Give up: show the solution. */
+  /**
+   * Double-tap: put a cat on cell i, or take one away.
+   * A new cat is checked straight away: if it can't be part of any solution (together with the cats already placed)
+   * it isn't placed; the cell gets a red ✕ instead and it costs a life.
+   */
+  toggleCat(i: number): CatResult | null {
+    if (this.over || this.wrong[i]) return null;
+    const before = this.marks.slice();
+    if (this.marks[i] === Q) {
+      this.marks[i] = EMPTY;
+      this.commit(before);
+      return "removed";
+    }
+    if (!this.catFits(i)) {
+      this.wrong[i] = true; this.marks[i] = X;
+      this.commit(before);
+      this.lives--;
+      if (this.lives <= 0) { this.hint = null; this.finish("lost"); return "lost"; }
+      return "wrong";
+    }
+    this.marks[i] = Q;
+    return this.commit(before) ? "won" : "placed";
+  }
+
+  /** Is there a solution with a cat on cell i and on every cell that already has one? */
+  private catFits(i: number) {
+    const forced = new Array<number>(this.n).fill(-1);
+    for (const j of [i, ...this.queens()]) {
+      const [r, c] = this.rc(j);
+      if (forced[r] >= 0 && forced[r] !== c) return false;     // two locked cats in one row
+      forced[r] = c;
+    }
+    return solve(this.grid, this.n, 1, forced, null).length > 0;
+  }
+
+  /** Give up (or, after losing, just look): show the solution. */
   reveal() {
-    if (!this.answer || this.over) return;
+    if (!this.answer || (this.over && this.over !== "lost")) return;
     this.history.push(this.marks.slice());
     this.marks = new Array<Mark>(this.n * this.n).fill(EMPTY);
     this.answer.forEach((c, r) => this.marks[r * this.n + c] = Q);
@@ -112,14 +159,14 @@ export class Game {
     this.finish("revealed");
   }
 
-  private finish(how: "won" | "revealed") { this.over = how; this.elapsed = Date.now() - this.startT; }
+  private finish(how: "won" | "revealed" | "lost") { this.over = how; this.elapsed = Date.now() - this.startT; }
 
   /** Apply the open hint's move. Returns true if it won the game. */
   applyHint() {
     const h = this.hint;
     if (!h?.action) return false;
     const before = this.marks.slice(), to: Mark = h.action === "queen" ? Q : h.action === "x" ? X : EMPTY;
-    for (const i of h.cells) this.marks[i] = to;
+    for (const i of h.cells) if (!this.wrong[i]) this.marks[i] = to;
     return this.commit(before);
   }
 

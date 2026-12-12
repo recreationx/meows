@@ -30,6 +30,9 @@ export const en: Strings = {
   winTitles: ["Nice meow!", "Purr-fect!", "Paw-some!"],
   winTime: (t, n) => `⏱ ${t} on ${n}×${n}`,
   winHints: h => h ? `🐾 ${h} ${plural(h, "hint")} used` : "💪 No hints!",
+  wrongLock: l => `That cat can't go there. −1 ❤️ (${l} left)`,
+  lost: "Out of lives. Try again, or start a new puzzle.",
+  lostTitle: "Out of lives!", lostBody: "Every cat has to be right.\nDouble-tap only when you're sure!", retry: "↺ Try again",
   apply: { queen: () => "Place the cat", x: c => c > 1 ? `Mark these ${c} cells ✕` : "Mark it ✕", remove: () => "Remove the cat", unx: () => "Clear the ✕" },
 
   hintText(h, n) {
