@@ -7,7 +7,7 @@ export const MIN = 5, MAX = 12;
 export const LIVES = 3;
 
 /** What a double-tap did. */
-export type CatResult = "placed" | "removed" | "won" | "wrong" | "lost";
+export type CatResult = "placed" | "won" | "wrong" | "lost";
 
 export type UnitType = "region" | "row" | "col";
 export interface Unit { type: UnitType; k: number }
@@ -39,7 +39,7 @@ function* combos<T>(arr: T[], k: number, start = 0, pick: T[] = []): Generator<T
 export class Game {
   n = 8;
   grid: number[] = [];          // region of each cell
-  marks: Mark[] = [];           // what you've put on each cell: ✕ (tap) or a cat (double-tap)
+  marks: Mark[] = [];           // what you've put on each cell: ✕ (tap) or a cat (double-tap; checked, so it stays for good)
   wrong: boolean[] = [];        // red ✕: a cat was tried here and couldn't be right. Permanent, even through undo
   history: Mark[][] = [];       // undo stack of earlier `marks`
   answer: number[] | null = null;
@@ -94,7 +94,7 @@ export class Game {
     return s;
   }
 
-  /** A cell your taps and swipes can't change: a cat (only a double-tap removes it) or a red ✕. */
+  /** A cell nothing but ↺ can change: a cat (always a right one) or a red ✕. */
   fixed(i: number) { return this.marks[i] === Q || this.wrong[i]; }
 
   /** Record a finished move (`before` = the marks before it). Returns true if it just won the game. */
@@ -108,34 +108,32 @@ export class Game {
 
   undo() {
     if (!this.history.length || this.over) return false;
+    const cats = this.queens();
     this.marks = this.history.pop()!;
     this.wrong.forEach((w, i) => { if (w) this.marks[i] = X; });   // red ✕s stay
+    for (const i of cats) this.marks[i] = Q;                       // and so do cats: undo only takes back ✕s
     this.hint = null;
     return true;
   }
 
   /**
-   * Double-tap: put a cat on cell i, or take one away.
-   * A new cat is checked straight away: if it can't be part of any solution (together with the cats already placed)
-   * it isn't placed; the cell gets a red ✕ instead and it costs a life.
+   * Double-tap: put a cat on cell i. It's checked straight away: a right cat stays for good; one that can't be part
+   * of any solution (together with the cats already placed) isn't placed, the cell gets a red ✕ instead and it costs
+   * a life. Returns null if nothing happened (the cell already has a cat or a red ✕).
    */
-  toggleCat(i: number): CatResult | null {
-    if (this.over || this.wrong[i]) return null;
-    const before = this.marks.slice();
-    if (this.marks[i] === Q) {
-      this.marks[i] = EMPTY;
-      this.commit(before);
-      return "removed";
-    }
+  placeCat(i: number): CatResult | null {
+    // neither goes on the undo stack: undo can't take them back anyway (see undo)
+    if (this.over || this.fixed(i)) return null;
+    this.hint = null;
     if (!this.catFits(i)) {
       this.wrong[i] = true; this.marks[i] = X;
-      this.commit(before);
       this.lives--;
-      if (this.lives <= 0) { this.hint = null; this.finish("lost"); return "lost"; }
+      if (this.lives <= 0) { this.finish("lost"); return "lost"; }
       return "wrong";
     }
     this.marks[i] = Q;
-    return this.commit(before) ? "won" : "placed";
+    if (this.queens().length === this.n) { this.finish("won"); return "won"; }   // every cat is a checked one
+    return "placed";
   }
 
   /** Is there a solution with a cat on cell i and on every cell that already has one? */
@@ -143,7 +141,7 @@ export class Game {
     const forced = new Array<number>(this.n).fill(-1);
     for (const j of [i, ...this.queens()]) {
       const [r, c] = this.rc(j);
-      if (forced[r] >= 0 && forced[r] !== c) return false;     // two locked cats in one row
+      if (forced[r] >= 0 && forced[r] !== c) return false;     // two cats in one row
       forced[r] = c;
     }
     return solve(this.grid, this.n, 1, forced, null).length > 0;
@@ -166,8 +164,23 @@ export class Game {
     const h = this.hint;
     if (!h?.action) return false;
     const before = this.marks.slice(), to: Mark = h.action === "queen" ? Q : h.action === "x" ? X : EMPTY;
-    for (const i of h.cells) if (!this.wrong[i]) this.marks[i] = to;
+    for (const i of h.cells) if (!this.fixed(i)) this.marks[i] = to;
     return this.commit(before);
+  }
+
+  /**
+   * Rows, columns and regions you've finished: one cat (that isn't fighting anything) and a ✕ on every other cell.
+   * Each comes with its cells and its cat.
+   */
+  clearedUnits() {
+    const bad = this.conflicts(), out: { key: string; cells: number[]; cat: number }[] = [];
+    for (const type of ["region", "row", "col"] as const)
+      for (let k = 0; k < this.n; k++) {
+        const cells = this.unitCells(type, k), cats = cells.filter(i => this.marks[i] === Q);
+        if (cats.length === 1 && !bad.has(cats[0]) && cells.every(i => this.marks[i] !== EMPTY))
+          out.push({ key: `${type}:${k}`, cells, cat: cats[0] });
+      }
+    return out;
   }
 
   unitCells(type: UnitType, k: number) {

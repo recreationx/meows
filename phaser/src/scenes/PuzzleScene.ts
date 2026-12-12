@@ -20,7 +20,7 @@ const fmt = (ms: number) => { const s = Math.floor(ms / 1000); return `${Math.fl
 
 /**
  * A touch on the board: a tap toggles ✕; dragging marks (or clears) ✕ along the way. Cats and red ✕s ignore both.
- * Two quick taps on one tile put a cat there, or take it away (see doubleTap).
+ * Two quick taps on one tile put a cat there (see doubleTap).
  */
 interface Gesture { start: number; last: number; drag: null | "mark" | "unmark"; before: Mark[]; orig: Mark; tapped: boolean; swipe: Swipe }
 /** The last plain tap, so a second tap on the same tile can make it a double-tap. */
@@ -44,6 +44,7 @@ export class PuzzleScene extends BaseScene {
   private closeMenu: (() => void) | null = null;
   private gesture: Gesture | null = null;
   private lastTap: Tap | null = null;
+  private cleared = new Set<string>();   // finished rows/columns/regions, so each one cheers only when it's finished
   private sizeTimer: Phaser.Time.TimerEvent | null = null;
 
   constructor() { super("puzzle"); }
@@ -51,6 +52,7 @@ export class PuzzleScene extends BaseScene {
   create() {
     this.setup();
     if (!game.grid.length) game.newPuzzle(prefs.size);
+    this.cleared = new Set(game.clearedUnits().map(u => u.key));
     this.tiles = []; this.card = null; this.popup = null; this.closeMenu = null; this.gesture = null; this.lastTap = null; this.sizeTimer = null;
 
     this.topBarTitle();
@@ -177,15 +179,15 @@ export class PuzzleScene extends BaseScene {
     return false;
   }
 
-  /** Double-tap: put a cat here (it's checked at once: a wrong one leaves a red ✕ and costs a life), or take it away. */
+  /** Double-tap: put a cat here. It's checked at once: a right one stays for good, a wrong one leaves a red ✕ and costs a life. */
   private doubleTap(i: number) {
-    const hadHint = !!game.hint, result = game.toggleCat(i);
+    const hadHint = !!game.hint, result = game.placeCat(i);
     if (hadHint && !game.hint) this.hideHintCard();
     switch (result) {
       case null:
         this.tiles[i].nudge();
         break;
-      case "placed": case "removed":
+      case "placed":
         navigator.vibrate?.(12);
         this.setStatus(game.unique ? "" : T().multi);
         break;
@@ -198,7 +200,7 @@ export class PuzzleScene extends BaseScene {
         if (result === "lost") this.onLose(); else this.setStatus(T().wrongLock(game.lives), "error");
         break;
     }
-    this.refresh(result === "won");
+    this.refresh(result === "won", undefined, result === "placed" ? i : -1);
   }
 
   /** A heart breaks: the hearts bounce, the board shudders, and the phone buzzes. */
@@ -215,7 +217,8 @@ export class PuzzleScene extends BaseScene {
    * Bring every tile, highlight and button up to date. `popCats` makes every cat pop in again, row by row;
    * `swiped` = tiles a finger just dragged over.
    */
-  private refresh(popCats = false, swiped?: Set<number>) {
+  private refresh(popCats = false, swiped?: Set<number>, placed = -1) {
+    const ripple = (i: number) => { const [r, c] = game.rc(i), [pr, pc] = game.rc(placed); return Math.max(Math.abs(r - pr), Math.abs(c - pc)); };
     const bad = game.conflicts(), dots = game.over || !prefs.dots ? new Set<number>() : game.blocked(), h = game.hint;
     for (let i = 0; i < game.n * game.n; i++) {
       const hinted = h?.cells.has(i);
@@ -226,14 +229,37 @@ export class PuzzleScene extends BaseScene {
         : hinted && h!.action === "x" ? "hintX"
         : dots.has(i) ? "dot" : "";
       const cat = sym === "cat" || sym === "crossCat";
-      this.tiles[i].show(sym, { popDelay: popCats && cat ? game.rc(i)[0] * 40 : undefined, swiped: swiped?.has(i) });
+      this.tiles[i].show(sym, {
+        popDelay: popCats && cat ? game.rc(i)[0] * 40 : undefined, swiped: swiped?.has(i),
+        landed: i === placed, delay: placed >= 0 ? 180 + ripple(i) * 45 : 0,   // new dots spread out from the new cat
+      });
       this.tiles[i].setBad(bad.has(i));
     }
+    this.cheerCleared(popCats || game.over !== null, placed >= 0 ? 380 : 60);
     this.drawHighlights(h);
     this.ring.setVisible(game.over === "won");
     this.undoBtn.setEnabled(game.history.length > 0 && !game.over);
     this.hintBtn.setEnabled(!game.over);
     this.updatePills();
+  }
+
+  /**
+   * A row, column or region you just finished does a wave: its tiles hop and flash one after another, starting from
+   * its cat. `quiet` just takes note (the win has its own party). `wait` lets a new cat's face animation play first.
+   */
+  private cheerCleared(quiet: boolean, wait: number) {
+    const now = game.clearedUnits(), fresh = now.filter(u => !this.cleared.has(u.key));
+    this.cleared = new Set(now.map(u => u.key));
+    if (quiet || !fresh.length) return;
+    const when = new Map<number, number>();
+    for (const u of fresh) {
+      const [cr, cc] = game.rc(u.cat);
+      for (const i of u.cells) {
+        const [r, c] = game.rc(i), d = wait + (Math.abs(r - cr) + Math.abs(c - cc)) * 35;
+        when.set(i, Math.min(when.get(i) ?? Infinity, d));
+      }
+    }
+    for (const [i, d] of when) this.tiles[i].cheer(d);
   }
 
   /** The hint's unit is lightened, its reasons get dashed outlines, and its move pulses. */

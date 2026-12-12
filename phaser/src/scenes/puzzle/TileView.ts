@@ -37,7 +37,7 @@ export class TileView {
   private eyesScale = 1;
   private blinker: Phaser.Time.TimerEvent | null = null;
 
-  constructor(private scene: Phaser.Scene, x: number, y: number, private size: number, radius: number, private color: number) {
+  constructor(private scene: Phaser.Scene, x: number, y: number, private size: number, private radius: number, private color: number) {
     const g = scene.add.graphics();
     drawTile(g, size, radius, color);
     this.bad = scene.add.graphics().fillStyle(C.error, 0.32).fillRoundedRect(-size / 2, -size / 2, size, size, radius).setVisible(false);
@@ -56,18 +56,32 @@ export class TileView {
    * Show `sym`. A cat that only changes mood keeps its place.
    * `popDelay` (ms) forces cats to pop in again; `swiped` means a finger just dragged over this tile, so a ✕ draws
    * itself stroke by stroke (or rubs itself out) instead of popping. A red ✕ always draws itself, after the
-   * rejected cat (see reject) has gone.
+   * rejected cat (see reject) has gone. `landed`: a cat you just placed, so it jumps down onto the tile.
+   * `delay` (ms) holds back a dot, so dots can ripple out from a new cat.
    */
-  show(sym: TileSymbol, o: { popDelay?: number; swiped?: boolean } = {}) {
-    const { popDelay, swiped = false } = o;
+  show(sym: TileSymbol, o: { popDelay?: number; swiped?: boolean; landed?: boolean; delay?: number } = {}) {
+    const { popDelay, swiped = false, landed = false, delay = 0 } = o;
     if (popDelay === undefined && isCat(sym) && isCat(this.sym)) { if (sym !== this.sym) this.setMood(sym === "crossCat"); return; }
     if (popDelay === undefined && sym === this.sym) return;
     this.clear(swiped);
     this.sym = sym;
-    if (sym === "cat" || sym === "crossCat" || sym === "hintCat") this.addCat(sym, popDelay ?? 0);
+    if ((sym === "cat" || sym === "crossCat") && landed) this.landCat(sym);
+    else if (sym === "cat" || sym === "crossCat" || sym === "hintCat") this.addCat(sym, popDelay ?? 0);
     else if (sym === "x" || sym === "hintX") this.addX(sym === "hintX" ? "ghost" : "normal", swiped ? 0 : -1);
     else if (sym === "wrongX") this.addX("wrong", 560);
-    else if (sym === "dot") this.addDot();
+    else if (sym === "dot") this.addDot(delay);
+  }
+
+  /**
+   * Part of a finished row/column/region: a soft white glow and a tiny swell, `delay` ms from now.
+   * Only the scale moves (never the position), and squish/nudge set the scale outright, so nothing can drift.
+   */
+  cheer(delay: number) {
+    const s = this.scene, z = this.size / 2;
+    const glow = s.add.graphics().fillStyle(0xffffff, 1).fillRoundedRect(-z, -z, this.size, this.size, this.radius).setAlpha(0);
+    this.box.add(glow);
+    s.tweens.add({ targets: glow, alpha: 0.3, delay, duration: 160, yoyo: true, ease: "Sine.InOut", onComplete: () => glow.destroy() });
+    s.tweens.add({ targets: this.box, scale: 1.04, delay, duration: 160, yoyo: true, ease: "Sine.InOut", onComplete: () => this.box.setScale(1) });
   }
 
   /** A tap on a tile taps can't change (a cat or a red ✕): a little wiggle. */
@@ -110,6 +124,25 @@ export class TileView {
     this.scene.tweens.add({ targets: old, scale: old.scale * 0.4, alpha: 0, duration: 140, ease: "Quad.In", onComplete: () => old.destroy() });
   }
 
+  /**
+   * A cat you just placed: it pops in with its eyes shut, then they spring wide open, it tilts its head
+   * side to side, and gives a happy double blink.
+   */
+  private landCat(sym: TileSymbol) {
+    const s = this.scene, cat = this.addCat(sym, 0), eyes = this.eyes!, open = eyes.scaleY;
+    eyes.scaleY = this.eyesScale * 0.08;
+    s.tweens.chain({
+      targets: eyes,
+      tweens: [
+        { scaleY: open * 1.35, scaleX: eyes.scaleX * 1.12, duration: 160, delay: 240, ease: "Back.Out" },
+        { scaleY: open, scaleX: eyes.scaleX, duration: 180, ease: "Sine.InOut" },
+        { scaleY: this.eyesScale * 0.08, duration: 60, delay: 220, yoyo: true, repeat: 1, ease: "Quad.InOut" },
+      ],
+    });
+    s.tweens.add({ targets: cat, angle: { from: -10, to: 10 }, duration: 140, delay: 330, yoyo: true, repeat: 1, ease: "Sine.InOut",
+      onComplete: () => cat.setAngle(0) });
+  }
+
   private addCat(sym: TileSymbol, delay: number) {
     const s = this.scene, w = this.size * 0.94, h = w / CAT_ASPECT, cross = sym === "crossCat", ghost = sym === "hintCat";
     const body = s.add.image(0, 0, cross ? "cat-bad" : "cat").setDisplaySize(w, h);
@@ -122,6 +155,7 @@ export class TileView {
     if (!ghost) this.blinker = s.time.addEvent({ delay: 2800 + Math.random() * 2600, loop: true, callback: () => this.blink() });
     this.obj = cat; this.eyes = eyes;
     this.box.add(cat);
+    return cat;
   }
 
   /**
@@ -145,10 +179,10 @@ export class TileView {
     this.box.add(x);
   }
 
-  private addDot() {
+  private addDot(delay: number) {
     const img = this.scene.add.image(0, 0, "dot").setDisplaySize(this.size * 0.16, this.size * 0.16), s = img.scale;
     img.setScale(0);
-    this.scene.tweens.add({ targets: img, scale: s, duration: 220, ease: "Back.Out" });
+    this.scene.tweens.add({ targets: img, scale: s, duration: 220, delay, ease: "Back.Out" });
     this.obj = img;
     this.box.add(img);
   }
