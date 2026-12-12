@@ -50,7 +50,7 @@ h1 span{-webkit-text-stroke:2px var(--ink);paint-order:stroke fill;text-shadow:0
 .pill:empty{display:none}
 
 /* ---------- board ---------- */
-.board-wrap{display:flex;flex-direction:column;align-items:center;gap:10px}
+.board-wrap{display:flex;flex-direction:column;align-items:center;gap:10px;transform-origin:50% 0;transition:transform .3s cubic-bezier(.3,1.15,.5,1);will-change:transform}
 #board{
   display:grid;aspect-ratio:1;
   width:min(100%,max(220px,calc(100svh - var(--reserve))));
@@ -59,10 +59,11 @@ h1 span{-webkit-text-stroke:2px var(--ink);paint-order:stroke fill;text-shadow:0
   border-radius:calc(9px + var(--tile-r,8px));   /* border + padding + tile radius: corner tiles fit exactly */
   box-shadow:0 6px 0 var(--ink);
   touch-action:none;user-select:none;-webkit-user-select:none;
-  transition:width .2s ease, box-shadow .3s;
+  transition:box-shadow .3s;
 }
 #board.won{box-shadow:0 6px 0 var(--ink),0 0 0 6px var(--green)}
-.cell{position:relative;min-width:0;min-height:0;overflow:hidden;background:var(--empty);border-radius:var(--tile-r,8px);box-shadow:inset 0 0 0 1px rgba(59,47,74,.16),inset 0 -3px 0 rgba(59,47,74,.14),0 1px 2px rgba(59,47,74,.12)}
+.cell{position:relative;min-width:0;min-height:0;overflow:hidden;transition:transform .16s cubic-bezier(.3,1.8,.5,1);background:var(--empty);border-radius:var(--tile-r,8px);box-shadow:inset 0 0 0 1px rgba(59,47,74,.16),inset 0 -3px 0 rgba(59,47,74,.14),0 1px 2px rgba(59,47,74,.12)}
+.cell.press{transform:scale(.9);transition-duration:.06s}
 .cell.unset{background-image:repeating-linear-gradient(45deg,transparent 0 6px,rgba(127,127,127,.12) 6px 12px)}
 .cell svg,.cell .dot{position:absolute;inset:0;margin:auto;width:80%;height:80%;z-index:1}
 .cell svg.ghost{opacity:.4}
@@ -950,13 +951,13 @@ function setStatus(msg, kind = "") { statusEl.textContent = msg; statusEl.classN
 
 /* ================= input ================= */
 function cellAt(x, y) {
-  const r = board.getBoundingClientRect(), pad = 9;          // border + padding
+  const r = board.getBoundingClientRect(), pad = 9 * r.width / board.offsetWidth;   // border + padding (board may be scaled)
   const size = (r.width - 2 * pad) / n;
   const c = Math.floor((x - r.left - pad) / size), row = Math.floor((y - r.top - pad) / size);
   return c < 0 || row < 0 || c >= n || row >= n ? -1 : row * n + c;
 }
 
-// ----- edit mode painting -----
+// ----- edit mode painting (drag to paint; fast swipes are filled in) -----
 function paint(i) {
   if (i < 0) return;
   const val = tool === "erase" ? -1 : active;
@@ -980,7 +981,10 @@ function floodFill(start, val) {
   }
   edited();
 }
-function edited() { shown = null; setStatus(""); save(); render(); }
+let saveTimer = 0;
+const saveSoon = () => { clearTimeout(saveTimer); saveTimer = setTimeout(save, 300); };
+addEventListener("pagehide", save);
+function edited() { shown = null; setStatus(""); saveSoon(); render(); }
 
 // ----- play mode: tap cycles empty → ✕ → cat, drag marks ✕ -----
 let gesture = null;
@@ -993,12 +997,23 @@ board.addEventListener("pointerdown", e => {
   e.preventDefault();
   const i = cellAt(e.clientX, e.clientY);
   if (i < 0) return;
-  if (mode === "edit") { painting = tool !== "fill"; paint(i); return; }
+  if (mode === "edit") { painting = tool !== "fill" ? { x: e.clientX, y: e.clientY } : false; paint(i); return; }
   if (over) return;
-  gesture = { start: i, last: i, drag: null, before: marks.slice(), x: e.clientX, y: e.clientY };
+  gesture = { start: i, last: i, drag: null, before: marks.slice(), orig: marks[i], x: e.clientX, y: e.clientY, el: board.children[i] };
+  gesture.el.classList.add("press");
+  marks[i] = (marks[i] + 1) % 3;                       // respond the instant you touch
+  if (marks[i] === Q && navigator.vibrate) navigator.vibrate(8);   // tiny buzz on Android when a cat lands
+  render();
 });
 window.addEventListener("pointermove", e => {
-  if (mode === "edit") { if (painting) paint(cellAt(e.clientX, e.clientY)); return; }
+  if (mode === "edit") {
+    if (!painting) return;
+    // walk from the last point in small steps so fast swipes don't skip tiles
+    const dx = e.clientX - painting.x, dy = e.clientY - painting.y, steps = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 6));
+    for (let k = 1; k <= steps; k++) paint(cellAt(painting.x + dx * k / steps, painting.y + dy * k / steps));
+    painting.x = e.clientX; painting.y = e.clientY;
+    return;
+  }
   if (!gesture) return;
   const pts = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
   if (!pts.length) pts.push(e);
@@ -1010,7 +1025,11 @@ window.addEventListener("pointermove", e => {
     for (let k = 1; k <= steps; k++) {
       const i = cellAt(gesture.x + dx * k / steps, gesture.y + dy * k / steps);
       if (i < 0 || i === gesture.last) continue;
-      if (!gesture.drag) { gesture.drag = marks[gesture.start] === X ? "unmark" : "mark"; dragApply(gesture.start); }
+      if (!gesture.drag) {                             // it's a drag after all: undo the tap, mark ✕ instead
+        marks[gesture.start] = gesture.orig;
+        gesture.drag = gesture.orig === X ? "unmark" : "mark"; dragApply(gesture.start);
+        gesture.el.classList.remove("press");
+      }
       dragApply(i); gesture.last = i; changed = true;
     }
     gesture.x = p.clientX; gesture.y = p.clientY;
@@ -1020,13 +1039,9 @@ window.addEventListener("pointermove", e => {
 function endGesture() {
   painting = false;
   if (!gesture) return;
-  if (!gesture.drag) {
-    const s = gesture.start;
-    marks[s] = (marks[s] + 1) % 3;
-  }
+  gesture.el.classList.remove("press");
   const before = gesture.before; gesture = null;
   commit(before);
-  render();
 }
 window.addEventListener("pointerup", endGesture);
 window.addEventListener("pointercancel", endGesture);
@@ -1237,19 +1252,30 @@ function restore() {
   } catch (e) {}
 }
 
-/* page padding follows the dock; the board's size does NOT (so switching modes never moves it) */
+/* the page reserves room for the button row only; an open hint card floats over the empty space.
+   If the card would cover the board, the board glides up (and shrinks only if it must) with a GPU transform. */
 function syncDock() {
-  const root = document.documentElement.style, card = $("#hintCard");
-  const full = $("#dock").offsetHeight;
-  root.setProperty("--dock-h", full + "px");
-  root.setProperty("--reserve", "300px");
-  if (card.hidden || mode !== "play") return;
-  // a hint card is open: shrink the board only if the card would cover it
-  const natural = Math.min(board.parentElement.clientWidth, Math.max(220, innerHeight - 300));
-  const room = innerHeight - full - 8 - board.getBoundingClientRect().top;
-  if (natural > room) root.setProperty("--reserve", (innerHeight - Math.max(200, room)) + "px");
+  const root = document.documentElement.style, card = $("#hintCard"), dock = $("#dock"), wrap = $(".board-wrap");
+  const open = !card.hidden && mode === "play";
+  root.setProperty("--dock-h", dock.offsetHeight - (open ? card.offsetHeight + 12 : 0) + "px");
+  let y = 0, sc = 1;
+  if (open) {
+    // layout positions ignore transforms (the transformed wrap is the board's offsetParent)
+    const wrapTop = wrap.offsetTop;
+    const boardBottom = (board.offsetParent === wrap ? wrapTop : 0) + board.offsetTop + board.offsetHeight + 8;
+    const limit = $(".topbar").offsetTop + $(".topbar").offsetHeight + 4;
+    const cardTop = innerHeight - dock.offsetHeight + 12 - 8;
+    const overlap = boardBottom - cardTop;
+    if (overlap > 0) {
+      const contentTop = wrapTop + wrap.firstElementChild.offsetTop;   // the board is centered, so there may be room above it
+      y = -Math.min(overlap, Math.max(0, contentTop - limit));
+      if (overlap + y > 0) sc = Math.max(.55, (cardTop - wrapTop - y) / (boardBottom - wrapTop));
+    }
+  }
+  wrap.style.transform = y || sc !== 1 ? `translateY(${y}px) scale(${sc})` : "";
 }
-new ResizeObserver(syncDock).observe($("#dock"));
+addEventListener("resize", syncDock);
+new ResizeObserver(syncDock).observe($("#dock"));   // the dock grows/shrinks when a hint card opens or closes
 $("#hcApply").onclick = applyHint;
 $("#hcClose").onclick = () => { clearHint(); render(); };
 
