@@ -1,5 +1,6 @@
 // The game's chunky building blocks: boxes, buttons, the logo, pills, steppers, switches and sliding sheets.
 import Phaser from "phaser";
+import { sfx } from "../audio/sound";
 import { W, INK, CREAM, C, TEXT, DEPTH, css, mix, clamp } from "../theme";
 import { text, measure, type TextStyle } from "./text";
 
@@ -46,7 +47,7 @@ export function button(scene: Scene, x: number, y: number, w: number, h: number,
   c.setSize(w, h + drop).setInteractive({ useHandCursor: true });
   c.on("pointerdown", () => enabled && press(true));
   c.on("pointerout", () => press(false));
-  c.on("pointerup", () => { if (down && enabled) { press(false); onClick(); } });
+  c.on("pointerup", () => { if (down && enabled) { press(false); sfx.click(); onClick(); } });
   c.setEnabled = on => { if (on !== enabled) draw(on); enabled = on; if (!on) press(false); return c; };
   return c;
 }
@@ -140,6 +141,7 @@ export function toggle(scene: Scene, x: number, y: number, h: number, label: str
   hit.on("pointerup", () => {
     on = !on; drawTrack();
     scene.tweens.add({ targets: knob, x: knobX(), duration: 200, ease: "Back.Out" });
+    sfx.click();
     onChange(on);
   });
   const c = scene.add.container(x, y, [box, t, track, knob, hit]);
@@ -158,7 +160,7 @@ export function segmented<K extends string>(scene: Scene, x: number, y: number, 
   options.forEach(([key, label], i) => {
     const g = scene.add.graphics(), bw = widths[i], t = text(scene, bx + bw / 2, 0, label, style).setOrigin(0.5);
     const hit = scene.add.zone(bx, -h / 2 + 2, bw, h - 4).setOrigin(0).setInteractive({ useHandCursor: true });
-    hit.on("pointerup", () => set(key));
+    hit.on("pointerup", () => { sfx.click(); set(key); });
     parts.push(g, t, hit);
     highlights.push({ key, g, x: bx, w: bw });
     bx += bw + gap;

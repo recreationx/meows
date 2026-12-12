@@ -13,7 +13,7 @@ export const en: Strings = {
   logo: ["M", "e", "o", "w", "s"],
   langBtn: "中文",
   startPlay: "🐾 Play", startEdit: "🎨 Edit",
-  playBoard: "▶ Play", paint: "🎨 Paint the regions", newBtn: "🎲 New", dots: "Dots", reveal: "👀 Show solution", hint: "🐾 Hint",
+  playBoard: "▶ Play", paint: "🎨 Paint the regions", newBtn: "🎲 New", dots: "Dots", music: "🎵 Music", sounds: "🔊 Sounds", reveal: "👀 Show solution", hint: "🐾 Hint",
   brush: "🖌️ Brush", fill: "🪣 Fill", solve: "✨ Solve", close: "Close", next: "🎲 Next",
   colors,
   generating: "Generating…",

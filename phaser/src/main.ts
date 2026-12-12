@@ -1,5 +1,6 @@
 // Entry point: wait briefly for the fonts, then start the game.
 import Phaser from "phaser";
+import { unlock } from "./audio/sound";
 import { W, R, logicalHeight } from "./theme";
 import { allChineseText } from "./i18n";
 import { StartScene } from "./scenes/StartScene";
@@ -26,6 +27,8 @@ fontsReady().then(() => {
     input: { activePointers: 1 },
     scene: [StartScene, PuzzleScene, EditScene],
   });
+  // audio can only start from a tap, so every tap gives it the chance (cheap once it's running)
+  for (const ev of ["pointerdown", "touchend", "keydown"]) addEventListener(ev, unlock, { capture: true, passive: true });
   if (import.meta.env.DEV) Object.assign(window, { __meows: game, __meowsState: { game: puzzle, prefs } });   // for testing from the console
 
   // screens are laid out for the phone's shape: if that changes, lay the current screen out again

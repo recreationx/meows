@@ -21,6 +21,14 @@ export const prefs = {
   get dots(): boolean { return read<unknown>("meows-dots", true) !== false; },
   set dots(v: boolean) { write("meows-dots", v); },
 
+  /** Background music on/off. */
+  get music(): boolean { return read<unknown>("meows-music", true) !== false; },
+  set music(v: boolean) { write("meows-music", v); },
+
+  /** Sound effects on/off. */
+  get sfx(): boolean { return read<unknown>("meows-sfx", true) !== false; },
+  set sfx(v: boolean) { write("meows-sfx", v); },
+
   /** The board you're designing in Edit, or null if none yet. */
   get draft(): Draft | null {
     const d = read<Partial<Draft> | null>("meows-draft", null);

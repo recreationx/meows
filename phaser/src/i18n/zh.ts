@@ -12,7 +12,7 @@ export const zh: Strings = {
   logo: ["彩", "虹", "喵"],
   langBtn: "EN",
   startPlay: "🐾 游玩", startEdit: "🎨 自定义",
-  playBoard: "▶ 试玩", paint: "🎨 给区域上色", newBtn: "🎲 新关卡", dots: "辅助点", reveal: "👀 揭秘", hint: "🐾 提示",
+  playBoard: "▶ 试玩", paint: "🎨 给区域上色", newBtn: "🎲 新关卡", dots: "辅助点", music: "🎵 音乐", sounds: "🔊 音效", reveal: "👀 揭秘", hint: "🐾 提示",
   brush: "🖌️ 画笔", fill: "🪣 填充", solve: "✨ 求解", close: "关闭", next: "🎲 下一关",
   colors,
   generating: "生成中…",

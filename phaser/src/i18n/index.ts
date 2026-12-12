@@ -9,7 +9,7 @@ export interface Strings {
   logo: string[];                      // title letters, each drawn separately
   langBtn: string;                     // the button that switches to the OTHER language
   startPlay: string; startEdit: string;
-  playBoard: string; paint: string; newBtn: string; dots: string; reveal: string; hint: string;
+  playBoard: string; paint: string; newBtn: string; dots: string; music: string; sounds: string; reveal: string; hint: string;
   brush: string; fill: string; solve: string; close: string; next: string;
   colors: string[];                    // region colour names, matching REGION_COLORS
   generating: string; boardReset: string; revealed: string; multi: string;

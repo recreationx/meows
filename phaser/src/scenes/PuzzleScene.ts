@@ -9,6 +9,7 @@ import { BoardView, LABEL_H, Swipe, fitBoard } from "../ui/board";
 import { text, wrap } from "../ui/text";
 import { button, Pill, statusColor, type Button, type StatusKind } from "../ui/widgets";
 import { confetti } from "../ui/effects";
+import { sfx } from "../audio/sound";
 import { TileView, type TileSymbol } from "./puzzle/TileView";
 import { hintCard } from "./puzzle/hintCard";
 import { winPopup, lostPopup } from "./puzzle/popups";
@@ -22,7 +23,7 @@ const fmt = (ms: number) => { const s = Math.floor(ms / 1000); return `${Math.fl
  * A touch on the board: a tap toggles ✕; dragging marks (or clears) ✕ along the way. Cats and red ✕s ignore both.
  * Two quick taps on one tile put a cat there (see doubleTap).
  */
-interface Gesture { start: number; last: number; drag: null | "mark" | "unmark"; before: Mark[]; orig: Mark; tapped: boolean; swipe: Swipe }
+interface Gesture { start: number; last: number; drag: null | "mark" | "unmark"; before: Mark[]; orig: Mark; tapped: boolean; swipe: Swipe; count: number }
 /** The last plain tap, so a second tap on the same tile can make it a double-tap. */
 interface Tap { cell: number; time: number; changed: boolean }
 
@@ -128,10 +129,11 @@ export class PuzzleScene extends BaseScene {
         return;
       }
       const fixed = game.fixed(i);
-      this.gesture = { start: i, last: i, drag: null, before: game.marks.slice(), orig: game.marks[i], tapped: !fixed, swipe: new Swipe(this.board, p) };
-      if (fixed) { this.tiles[i].nudge(); return; }             // taps don't change it (but you can start a swipe here)
+      this.gesture = { start: i, last: i, drag: null, before: game.marks.slice(), orig: game.marks[i], tapped: !fixed, swipe: new Swipe(this.board, p), count: 0 };
+      if (fixed) { this.tiles[i].nudge(); sfx.nudge(); return; }             // taps don't change it (but you can start a swipe here)
       this.tiles[i].squish(true);
       game.marks[i] = game.marks[i] === X ? EMPTY : X;          // respond the instant you touch
+      if (game.marks[i] === X) sfx.mark(); else sfx.unmark();
       this.refresh();
     });
 
@@ -144,11 +146,11 @@ export class PuzzleScene extends BaseScene {
         if (!g.drag) {                                          // it's a drag after all: undo the tap, mark ✕ instead
           if (g.tapped) game.marks[g.start] = g.orig;
           g.drag = g.orig === X ? "unmark" : "mark";
-          this.dragMark(g.start);
+          if (this.dragMark(g.start)) this.swipeSound(g);
           this.tiles[g.start].squish(false);
           swiped.add(g.start);
         }
-        if (this.dragMark(i)) navigator.vibrate?.(4);   // a tiny tick for each ✕ stamped (or cleared)
+        if (this.dragMark(i)) { navigator.vibrate?.(4); this.swipeSound(g); }   // a tiny tick for each ✕ drawn (or cleared)
         swiped.add(i);
         g.last = i;
       });
@@ -170,6 +172,9 @@ export class PuzzleScene extends BaseScene {
     this.input.on("pointerupoutside", end);
   }
 
+  /** Each ✕ along a swipe plays the next note up a scale (going down when clearing). */
+  private swipeSound(g: Gesture) { if (g.drag === "mark") sfx.mark(g.count++); else sfx.unmark(g.count++); }
+
   /** Mark (or clear) a ✕ under a dragging finger (cats and red ✕s are skipped). Returns true if the tile changed. */
   private dragMark(i: number) {
     const drag = this.gesture!.drag;
@@ -185,17 +190,18 @@ export class PuzzleScene extends BaseScene {
     if (hadHint && !game.hint) this.hideHintCard();
     switch (result) {
       case null:
-        this.tiles[i].nudge();
+        this.tiles[i].nudge(); sfx.nudge();
         break;
       case "placed":
-        navigator.vibrate?.(12);
+        navigator.vibrate?.(12); sfx.cat();
         this.setStatus(game.unique ? "" : T().multi);
         break;
       case "won":
+        sfx.cat();
         this.onWin();
         break;
       case "wrong": case "lost":
-        this.tiles[i].reject();
+        this.tiles[i].reject(); sfx.wrong();
         this.loseLife();
         if (result === "lost") this.onLose(); else this.setStatus(T().wrongLock(game.lives), "error");
         break;
@@ -260,6 +266,7 @@ export class PuzzleScene extends BaseScene {
       }
     }
     for (const [i, d] of when) this.tiles[i].cheer(d);
+    this.time.delayedCall(wait, () => sfx.cleared());
   }
 
   /** The hint's unit is lightened, its reasons get dashed outlines, and its move pulses. */
@@ -323,6 +330,7 @@ export class PuzzleScene extends BaseScene {
   private showHintCard() {
     this.card?.destroy(); this.card = null;
     if (!game.hint) return;
+    sfx.hint();
     const { card, h } = hintCard(this, W - 28, game.hint, game.n, () => this.applyHint(),
       () => { game.hint = null; this.hideHintCard(); this.refresh(); });
     const y = this.buttonsTop - 14 - h;
@@ -358,6 +366,7 @@ export class PuzzleScene extends BaseScene {
   private onWin() {
     this.setStatus(T().solvedPlay(fmt(game.time()), game.hintsUsed), "ok");
     confetti(this, this.H);
+    this.time.delayedCall(250, () => sfx.win());
     this.time.delayedCall(650, () => {
       if (this.popup || game.over !== "won") return;
       this.popup = winPopup(this, this.H, { time: fmt(game.time()), n: game.n, hints: game.hintsUsed },
@@ -367,6 +376,7 @@ export class PuzzleScene extends BaseScene {
 
   private onLose() {
     this.setStatus(T().lost, "error");
+    this.time.delayedCall(600, () => sfx.lose());
     this.time.delayedCall(800, () => {
       if (this.popup || game.over !== "lost") return;
       this.popup = lostPopup(this, this.H,
